@@ -1,13 +1,13 @@
 # Pets-Ward (Team 3)
 
-[![CI/CD Pipeline](https://research-git.uiowa.edu/engr-classes/selt2026fall/project/team3/badges/main/pipeline.svg)](https://research-git.uiowa.edu/engr-classes/selt2026fall/project/team3/-/pipelines)
+[![CI/CD Pipeline](/badges/main/pipeline.svg)](/pipelines)
 
 Pets-Ward is a full-stack Ruby on Rails application connecting pet owners with trusted sitters and caretakers. Built for the Software Engineering: Languages & Tools course at the University of Iowa, Pets-Ward centers around **span-of-time care requests** (such as multi-day vacations or business trips) featuring granular recurring routines, multi-pet coordination, fine-grained privacy controls, and automated deployment.
 
-- **Live Heroku Deployment:** https://pets-ward-team3-ee3eddeaedf2.herokuapp.com/
+- ~**Live Heroku Deployment:** https://pets-ward-team3-ee3eddeaedf2.herokuapp.com/~
 - **Frontend Design System & AI UI Workflow:** [`planning/design_system.md`](planning/design_system.md) (Apple HIG foundations, Light/Dark design tokens, 9-layer CSS cascade, and human-in-the-loop AI engineering process).
-- **Documentation & Sprint Planning:** Available in the [`planning/`](planning/) directory and [GitLab Project Wiki](https://research-git.uiowa.edu/engr-classes/selt2026fall/project/team3/-/wikis/home).
-- **Site walkthrough:** [Walkthrough](https://research-git.uiowa.edu/engr-classes/selt2026fall/project/team3/-/wikis/walkthrough) on the wiki.
+- **Documentation & Sprint Planning:** Available in the [`planning/`](planning/) directory and [GitLab Project Wiki](/wikis/home).
+- **Site walkthrough:** [Walkthrough](/wikis/walkthrough) on the wiki.
 - **Final release:** `v5.0` (Sprint 5).
 
 ---
@@ -129,7 +129,7 @@ The database seed (`db/seeds.rb`) provides pre-configured accounts for testing:
 
 ## Teardown
 
-The course requires the Heroku app and its database to be deleted at the end of the project. `bin/rails teardown` does it only with `CONFIRM=yes`; the steps and proof are on the [Teardown](https://research-git.uiowa.edu/engr-classes/selt2026fall/project/team3/-/wikis/teardown) wiki page.
+The course requires the Heroku app and its database to be deleted at the end of the project. `bin/rails teardown` does it only with `CONFIRM=yes`; the steps and proof are on the [Teardown](/wikis/teardown) wiki page.
 
 ---
 
