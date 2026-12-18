@@ -71,5 +71,5 @@ group :test do
   gem "selenium-webdriver"
   gem "simplecov", require: false
   # Issue #42: blocks real HTTP in tests so no outside payment service is ever called
-  gem "webmock", "~> 3.25"
+  gem "webmock", "~> 5.1"
 end
