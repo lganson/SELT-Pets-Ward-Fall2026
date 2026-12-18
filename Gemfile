@@ -64,7 +64,7 @@ group :development do
 end
 
 group :test do
-  gem "cucumber-rails", "~> 3.0", require: false
+  gem "cucumber-rails", "~> 4.2", require: false
   gem "database_cleaner-active_record", "~> 2.2"
   # Use system testing [https://guides.rubyonrails.org/testing.html#system-testing]
   gem "capybara"
