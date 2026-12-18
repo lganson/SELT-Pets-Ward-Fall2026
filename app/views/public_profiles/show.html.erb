@@ -1,0 +1,279 @@
+<%# Public Profile modeled on an Airbnb host profile (issue #16). Keeps exact email/phone/address privacy logic. %>
+<%
+  has_owner = @account.pet_owner_profile.present?
+  has_sitter = @account.caretaker_profile.present?
+  sitter = @account.caretaker_profile
+  viewing_self = current_account == @account
+  member_since = @account.created_at ? "Member since #{@account.created_at.strftime('%B %Y')}" : nil
+
+  contact_items = []
+  if @account.visible_to?(current_account, :email)
+    contact_items << { label: "Email", value: @account.email, icon: "mail" }
+  end
+  if @account.visible_to?(current_account, :phone) && @account.phone_number.present?
+    contact_items << { label: "Phone", value: @account.phone_number, icon: "phone" }
+  end
+  if @account.visible_to?(current_account, :address) && @account.address.present?
+    contact_items << { label: "Address", value: @account.address, icon: "map-pin" }
+  end
+
+  service_chips = sitter ? sitter.services_offered.to_s.split(/[,;]/).map(&:strip).reject(&:blank?) : []
+%>
+
+<div class="profile-page host-profile-page">
+  <div class="host-profile-grid">
+    <%# LEFT COLUMN: Sticky Airbnb Host Profile Card + Unboxed Contact Info %>
+    <aside class="host-profile-rail">
+      <div class="host-card">
+        <div class="host-card__identity">
+          <div class="account-avatar host-card__avatar" aria-hidden="true">
+            <% if account_has_persisted_avatar?(@account) %>
+              <%= image_tag @account.avatar, alt: "", class: "account-avatar__img host-card__avatar-img" %>
+            <% else %>
+              <span class="account-avatar__initials host-card__avatar-initials"><%= account_initials(@account) %></span>
+            <% end %>
+          </div>
+
+          <h1 class="host-card__name"><%= @account.name %></h1>
+          <% if member_since %>
+            <p class="host-card__since"><%= member_since %></p>
+          <% end %>
+
+          <div class="host-card__roles">
+            <% if has_owner %>
+              <span class="status-pill status-pill--booked">Pet Owner</span>
+            <% end %>
+            <% if has_sitter %>
+              <span class="status-pill status-pill--pending">Pet Caretaker</span>
+            <% end %>
+            <% if viewing_self %>
+              <span class="status-pill status-pill--settled">Public view</span>
+            <% end %>
+          </div>
+
+          <% unless viewing_self %>
+            <%= render "mutual_friends", mutual_friends: @mutual_friends %>
+          <% end %>
+        </div>
+
+        <dl class="host-card__stats">
+          <% if has_sitter %>
+            <div class="host-card__stat">
+              <dd class="host-card__stat-val">
+                <% if sitter.average_rating %>
+                  <%= format("%.1f", sitter.average_rating) %>
+                  <%= lucide_icon("star-filled", css_class: "host-card__star") %>
+                <% else %>
+                  New
+                <% end %>
+              </dd>
+              <dt class="host-card__stat-label">Rating</dt>
+            </div>
+            <div class="host-card__stat">
+              <dd class="host-card__stat-val"><%= @reviews.size %></dd>
+              <dt class="host-card__stat-label"><%= "Review".pluralize(@reviews.size) %></dt>
+            </div>
+            <div class="host-card__stat">
+              <dd class="host-card__stat-val"><%= @sitter_bookings_count %></dd>
+              <dt class="host-card__stat-label"><%= "Booking".pluralize(@sitter_bookings_count) %></dt>
+            </div>
+          <% elsif has_owner %>
+            <div class="host-card__stat">
+              <dd class="host-card__stat-val"><%= @pets.size %></dd>
+              <dt class="host-card__stat-label"><%= "Pet".pluralize(@pets.size) %></dt>
+            </div>
+            <div class="host-card__stat">
+              <dd class="host-card__stat-val"><%= @published_posts.size %></dd>
+              <dt class="host-card__stat-label">Requests</dt>
+            </div>
+          <% end %>
+        </dl>
+
+        <div class="host-card__actions">
+          <% if viewing_self %>
+            <%= link_to "Edit profile", edit_account_path(@account), class: "btn btn-primary btn-block btn-sm" %>
+            <%= link_to "Back to My Profile", profile_path, class: "btn btn-outline-secondary btn-block btn-sm" %>
+          <% else %>
+            <%= render "friend_actions", account: @account, friendship: @friendship %>
+          <% end %>
+        </div>
+      </div>
+
+      <%# Contact info as icon + text, NO box (exact privacy logic preserved) %>
+      <section class="host-contact" aria-label="Contact details">
+        <h2 class="host-contact__title">Contact</h2>
+        <% if contact_items.any? %>
+          <ul class="host-contact__list">
+            <% contact_items.each do |item| %>
+              <li class="host-contact__item">
+                <span class="host-contact__icon" aria-hidden="true">
+                  <%= lucide_icon(item[:icon], css_class: "ui-icon ui-icon--sm") %>
+                </span>
+                <div class="host-contact__copy">
+                  <span class="sr-only"><%= item[:label] %>: </span>
+                  <span><%= item[:value] %></span>
+                </div>
+              </li>
+            <% end %>
+          </ul>
+        <% else %>
+          <p class="host-contact__private">
+            <%= lucide_icon("lock", css_class: "ui-icon ui-icon--sm") %>
+            <span>No public contact details shared.</span>
+          </p>
+        <% end %>
+      </section>
+    </aside>
+
+    <%# RIGHT COLUMN: Frameless sections: About, Services, Reviews, Pets Grid, Open Requests %>
+    <div class="host-profile-main">
+      <% if !has_owner && !has_sitter %>
+        <section class="host-section">
+          <div class="hub-empty">
+            <%= profile_empty_activity_illustration %>
+            <h2 class="hub-empty__title">Profile still getting set up</h2>
+            <p class="hub-empty__copy"><%= @account.first_name %> hasn't activated a pet owner or caretaker profile yet.</p>
+          </div>
+        </section>
+      <% else %>
+        <% if has_sitter %>
+          <% sitter_has_about = sitter.business_name.present? || sitter.bio.present? || sitter.area.present? %>
+          <section class="host-section" aria-labelledby="host-about-heading">
+            <div class="host-section__head">
+              <h2 id="host-about-heading" class="host-section__title">About <%= @account.first_name %></h2>
+              <% if viewing_self %>
+                <%= link_to "Edit bio", edit_sitter_profile_path, class: "dash-link" %>
+              <% end %>
+            </div>
+
+            <% if sitter.business_name.present? %>
+              <p class="host-about__biz"><%= sitter.business_name %></p>
+            <% end %>
+
+            <% if sitter.area.present? %>
+              <p class="host-about__area">
+                <%= lucide_icon("map-pin", css_class: "ui-icon ui-icon--sm") %>
+                <span><%= sitter.area %></span>
+              </p>
+            <% end %>
+
+            <% if sitter.bio.present? %>
+              <div class="post-prose host-about__bio">
+                <%= simple_format(sitter.bio) %>
+              </div>
+            <% elsif !sitter_has_about %>
+              <p class="text-muted"><%= @account.first_name %> hasn't added a bio yet.</p>
+            <% end %>
+
+            <% if service_chips.any? %>
+              <div class="host-services">
+                <h3 class="host-subsection-label">Services offered</h3>
+                <span class="sr-only"><%= sitter.services_offered %></span>
+                <div class="host-service-chips">
+                  <% service_chips.each do |service| %>
+                    <span class="host-service-chip">
+                      <%= lucide_icon(service_icon_name(service), css_class: "ui-icon ui-icon--sm") %>
+                      <span><%= service %></span>
+                    </span>
+                  <% end %>
+                </div>
+              </div>
+            <% end %>
+          </section>
+
+          <%# Reviews as quote blocks with reviewer's avatar %>
+          <section class="host-section host-section--divided" aria-labelledby="host-reviews-heading">
+            <div class="host-section__head">
+              <h2 id="host-reviews-heading" class="host-section__title">Reviews</h2>
+              <% if @reviews.any? %>
+                <span id="sitter-rating" class="host-section__meta"><%= @sitter_rating_text %></span>
+              <% end %>
+            </div>
+
+            <% if @reviews.any? %>
+              <div class="host-reviews">
+                <% @reviews.each do |review| %>
+                  <% reviewer = review.pet_owner_profile&.account %>
+                  <article class="host-review">
+                    <div class="host-review__head">
+                      <%= link_to_avatar(reviewer, size: :md) %>
+                      <div>
+                        <strong class="host-review__author">
+                          <%= reviewer ? link_to_profile(reviewer, reviewer.name) : "Pet Owner" %>
+                        </strong>
+                        <div class="host-review__stars">
+                          <%= lucide_icon("star-filled", css_class: "host-review__star-icon") %>
+                          <span><%= review.stars_text %></span>
+                          <span class="meta-dot" aria-hidden="true">·</span>
+                          <span class="text-muted"><%= review.created_at.strftime("%B %Y") %></span>
+                        </div>
+                      </div>
+                    </div>
+                    <blockquote class="host-review__body">
+                      <%= simple_format(review.body) %>
+                    </blockquote>
+                  </article>
+                <% end %>
+              </div>
+            <% else %>
+              <p class="text-muted">No reviews yet. Verified owner reviews appear after settled bookings.</p>
+            <% end %>
+          </section>
+        <% end %>
+
+        <% if has_owner %>
+          <%# Pets as an Instagram-style square photo grid %>
+          <section class="host-section<%= ' host-section--divided' if has_sitter %>" aria-labelledby="host-pets-heading">
+            <div class="host-section__head">
+              <h2 id="host-pets-heading" class="host-section__title"><%= @account.first_name %>'s pets</h2>
+              <span class="host-section__meta"><%= pluralize(@pets.size, "pet") %></span>
+            </div>
+
+            <% if @pets.any? %>
+              <div class="host-pet-grid">
+                <% @pets.each do |pet| %>
+                  <article class="ig-pet-tile">
+                    <% if pet_has_persisted_photo?(pet) %>
+                      <%= image_tag pet.photo, alt: "Photo of #{pet.name}", class: "ig-pet-tile__img", loading: "lazy" %>
+                    <% else %>
+                      <div class="ig-pet-tile__placeholder" aria-hidden="true">
+                        <%= lucide_icon("paw", css_class: "ig-pet-tile__placeholder-icon") %>
+                      </div>
+                    <% end %>
+                    <div class="ig-pet-tile__scrim" aria-hidden="true"></div>
+                    <div class="ig-pet-tile__caption">
+                      <h3 class="ig-pet-tile__name"><%= pet.name %></h3>
+                      <p class="ig-pet-tile__meta">
+                        <%= [ pet.breed.presence || pet.species, (pet.age.present? ? pluralize(pet.age, "yr") : nil) ].compact.join(" · ") %>
+                      </p>
+                    </div>
+                  </article>
+                <% end %>
+              </div>
+            <% else %>
+              <p class="text-muted"><%= @account.first_name %> hasn't added any pets yet.</p>
+            <% end %>
+          </section>
+
+          <%# Open requests as Browse-style photo cards %>
+          <section class="host-section host-section--divided" aria-labelledby="host-requests-heading">
+            <div class="host-section__head">
+              <h2 id="host-requests-heading" class="host-section__title">Open care requests</h2>
+              <span class="host-section__meta"><%= pluralize(@published_posts.size, "request") %></span>
+            </div>
+
+            <% if @published_posts.any? %>
+              <div class="host-requests-grid">
+                <% @published_posts.each do |post| %>
+                  <%= render "shared/post_card", post: post, skip_id: true, turbo_frame_top: false %>
+                <% end %>
+              </div>
+            <% else %>
+              <p class="text-muted">No published care requests from <%= @account.first_name %> right now.</p>
+            <% end %>
+          </section>
+        <% end %>
+      <% end %>
+    </div>
+  </div>
+</div>

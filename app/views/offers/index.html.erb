@@ -1,0 +1,134 @@
+<%# Issue #30: Sitter's My Offers: Tabs (Pending / Accepted / Past) and hairline-divided rows %>
+<%
+  pending_offers  = @offers.select { |o| o.status == "pending" }
+  accepted_offers = @offers.select { |o| o.status == "accepted" }
+  past_offers     = @offers.select { |o| %w[declined withdrawn].include?(o.status) }
+  default_tab =
+    if pending_offers.any?
+      "pending"
+    elsif accepted_offers.any?
+      "accepted"
+    elsif past_offers.any?
+      "past"
+    else
+      "pending"
+    end
+%>
+<div class="hub-shell offers-shell" data-controller="tabs" data-tabs-default-value="<%= default_tab %>">
+  <header class="hub-head">
+    <div>
+      <h1 class="hub-head__title">My Offers</h1>
+      <p class="hub-head__sub">Track offers you've sent to pet owners and manage pending requests.</p>
+    </div>
+    <div>
+      <%= link_to "Browse requests", browse_path, class: "btn btn-outline-secondary btn-sm" %>
+    </div>
+  </header>
+
+  <% if @offers.any? %>
+    <div class="pw-tabs" role="tablist" aria-label="Filter offers by status">
+      <button type="button" role="tab" class="pw-tab" data-tabs-target="tab" data-tab-name="pending" data-action="click->tabs#select">
+        Pending <span class="pw-tab__count"><%= pending_offers.size %></span>
+      </button>
+      <button type="button" role="tab" class="pw-tab" data-tabs-target="tab" data-tab-name="accepted" data-action="click->tabs#select">
+        Accepted <span class="pw-tab__count"><%= accepted_offers.size %></span>
+      </button>
+      <button type="button" role="tab" class="pw-tab" data-tabs-target="tab" data-tab-name="past" data-action="click->tabs#select">
+        Past <span class="pw-tab__count"><%= past_offers.size %></span>
+      </button>
+    </div>
+
+    <ul class="offer-rows" id="my-offers">
+      <% @offers.each do |offer| %>
+        <% tab_group = case offer.status
+                       when "pending" then "pending"
+                       when "accepted" then "accepted"
+                       else "past"
+                       end %>
+        <% pill_class = case offer.status
+                        when "accepted" then "status-pill--accepted"
+                        when "declined", "withdrawn" then "status-pill--declined"
+                        else "status-pill--pending"
+                        end %>
+
+        <li class="offer-row" data-tabs-target="panel" data-tab-panel="<%= tab_group %>">
+          <% if offer.withdrawn? %>
+            <div class="offer-row__thumb offer-row__thumb--empty" aria-hidden="true">
+              <%= lucide_icon("file-text", css_class: "ui-icon") %>
+            </div>
+            <div class="offer-row__main">
+              <h2 class="offer-row__title offer-row__title--muted"><%= offer.withdrawn_text %></h2>
+            </div>
+            <div class="offer-row__right">
+              <span class="status-pill <%= pill_class %>"><%= offer.status_name %></span>
+              <%= button_to "Dismiss", offer_path(offer), method: :delete,
+                            class: "btn btn-outline-secondary btn-sm" %>
+            </div>
+          <% else %>
+            <% post = offer.post %>
+            <% photo = post.display_photo %>
+            <% owner_account = post.pet_owner_profile&.account %>
+
+            <div class="offer-row__thumb">
+              <% if photo %>
+                <%= image_tag photo, alt: "Photo for #{post.title}", class: "offer-row__img", loading: "lazy" %>
+              <% else %>
+                <span class="offer-row__thumb-icon" aria-hidden="true">
+                  <%= lucide_icon(service_icon_name(post.service_type), css_class: "ui-icon") %>
+                </span>
+              <% end %>
+            </div>
+
+            <div class="offer-row__main">
+              <div class="care-task-card__header offer-row__title-wrap">
+                <h2 class="offer-row__title">
+                  <%= link_to post.title, post_path(post), class: "offer-row__link" %>
+                </h2>
+              </div>
+
+              <div class="offer-row__meta">
+                <% if post.date_range_text %>
+                  <span><%= post.date_range_text %></span>
+                <% end %>
+                <% if owner_account %>
+                  <span class="meta-dot" aria-hidden="true">·</span>
+                  <%= link_to_profile(owner_account, css_class: "offer-row__owner user-profile-link user-profile-link--inline") do %>
+                    <%= render_avatar(owner_account, size: :xs) %>
+                    <span><%= owner_account.name %></span>
+                  <% end %>
+                <% end %>
+              </div>
+
+              <% if offer.message.present? %>
+                <blockquote class="offer-row__quote">
+                  <%= simple_format(offer.message) %>
+                </blockquote>
+              <% end %>
+            </div>
+
+            <div class="offer-row__right">
+              <% if offer.amount_text %>
+                <strong class="offer-row__price"><%= offer.amount_text %></strong>
+              <% end %>
+              <span class="status-pill <%= pill_class %>"><%= offer.status_name %></span>
+              <% if offer.withdrawable? %>
+                <%= button_to "Withdraw", offer_path(offer), method: :delete,
+                              class: "btn btn-outline-secondary btn-sm offer-row__withdraw",
+                              form: { data: { turbo_confirm: "Withdraw this offer?" } } %>
+              <% end %>
+            </div>
+          <% end %>
+        </li>
+      <% end %>
+    </ul>
+  <% else %>
+    <div id="my-offers" class="hub-empty">
+      <%= profile_empty_activity_illustration(css_class: "pf-empty__art") %>
+      <h2 class="hub-empty__title">No offers sent yet</h2>
+      <p class="hub-empty__copy">You haven't made any offers yet. Browse open care requests nearby to offer your help.</p>
+      <div class="hub-empty__actions">
+        <%= link_to "Browse requests", browse_path, class: "btn btn-primary" %>
+      </div>
+    </div>
+  <% end %>
+</div>

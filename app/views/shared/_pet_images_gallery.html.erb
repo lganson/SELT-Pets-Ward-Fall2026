@@ -1,0 +1,54 @@
+<%# Reusable pet image gallery component (Issue #51).
+    Locals:
+      result:       PetApiClient::Result (required)
+      selectable:   Boolean (default false): renders radio buttons to pick an image
+      field_name:   String (default "pet_tip[image_url]")
+      selected_url: String or nil %>
+<% selectable = local_assigns.fetch(:selectable, false) %>
+<% field_name = local_assigns.fetch(:field_name, "pet_tip[image_url]") %>
+<% selected_url = local_assigns[:selected_url] %>
+
+<div class="subcard pet-images-results" id="pet-images-results">
+  <% if result.live? %>
+    <% if result.images.any? %>
+      <p class="text-muted small">Images from <%= result.provider %></p>
+    <% else %>
+      <p class="text-muted">No images found for <%= result.query %></p>
+    <% end %>
+  <% else %>
+    <p class="text-muted small" id="pet-images-fallback-note">Live images are unavailable right now. Showing saved sample images.</p>
+  <% end %>
+
+  <% if result.images.any? && selectable %>
+    <%# Picking a photo is optional, so the picker is a compact row of tiles, with "No image" first. %>
+    <div class="pet-image-picker" role="radiogroup" aria-label="Photo for this tip">
+      <label class="pet-image-tile pet-image-tile--none">
+        <%= radio_button_tag field_name, "", selected_url.blank?, class: "pet-image-tile__radio" %>
+        <span class="pet-image-tile__none-label">No image</span>
+      </label>
+      <% result.images.each_with_index do |image, idx| %>
+        <label class="pet-image-tile" title="<%= "Photo by #{image.photographer}" if image.photographer.present? %>">
+          <%= radio_button_tag field_name, image.url, selected_url == image.url,
+                               id: "pet_image_choice_#{idx}", class: "pet-image-tile__radio" %>
+          <img src="<%= image.url %>" alt="<%= image.alt %>" class="pet-image-tile__img" loading="lazy">
+          <span class="sr-only">Use this image</span>
+        </label>
+      <% end %>
+    </div>
+  <% elsif result.images.any? %>
+    <div class="pet-image-grid">
+      <% result.images.each_with_index do |image, idx| %>
+        <div class="card pet-image-card">
+          <img src="<%= image.url %>" alt="<%= image.alt %>" class="pet-image-card__img" loading="lazy">
+          <p class="text-muted small pet-image-card__caption">
+            <% if image.page_url.present? %>
+              <%= link_to "Photo by #{image.photographer}", image.page_url, target: "_blank", rel: "noopener noreferrer" %>
+            <% else %>
+              <%= image.photographer %>
+            <% end %>
+          </p>
+        </div>
+      <% end %>
+    </div>
+  <% end %>
+</div>

@@ -1,0 +1,61 @@
+<%
+  has_owner = @owner_profile.present?
+  has_sitter = @sitter_profile.present?
+  panel_count = (has_owner ? 1 : 0) + (has_sitter ? 1 : 0)
+  default_tab = has_owner ? "owner" : "sitter"
+%>
+
+<div class="profile-page dash-page"<% if panel_count == 2 %> data-controller="tabs" data-tabs-default-value="<%= default_tab %>"<% end %>>
+  <%= render "profiles/account_header", account: @account %>
+
+  <section class="dash-section" aria-labelledby="your-profiles-heading">
+    <div class="dash-section__top">
+      <h2 id="your-profiles-heading" class="sr-only">Your profiles</h2>
+
+      <% if panel_count == 2 %>
+        <div class="dash-segmented" role="tablist" aria-label="Switch profile role">
+          <button type="button"
+                  role="tab"
+                  class="dash-segmented__btn is-active"
+                  data-tabs-target="tab"
+                  data-tab-name="owner"
+                  data-action="click->tabs#select">
+            <%= lucide_icon("paw", css_class: "ui-icon ui-icon--sm") %>
+            <span>Pet Owner</span>
+          </button>
+          <button type="button"
+                  role="tab"
+                  class="dash-segmented__btn"
+                  data-tabs-target="tab"
+                  data-tab-name="sitter"
+                  data-action="click->tabs#select">
+            <%= lucide_icon("heart", css_class: "ui-icon ui-icon--sm") %>
+            <span>Pet Sitter</span>
+          </button>
+        </div>
+      <% end %>
+    </div>
+
+    <% if panel_count.zero? %>
+      <div class="dash-invites-grid">
+        <%= render "profiles/inactive_role_banner", missing_role: :owner %>
+        <%= render "profiles/inactive_role_banner", missing_role: :sitter %>
+      </div>
+    <% elsif panel_count == 2 %>
+      <div class="dash-panels">
+        <%= render "profiles/owner_card" %>
+        <%= render "profiles/sitter_card" %>
+      </div>
+    <% else %>
+      <div class="dash-panels">
+        <%= render "profiles/owner_card" if has_owner %>
+        <%= render "profiles/sitter_card" if has_sitter %>
+      </div>
+      <%= render "profiles/inactive_role_banner", missing_role: (has_owner ? :sitter : :owner) %>
+    <% end %>
+  </section>
+
+  <% if panel_count.positive? %>
+    <%= render "profiles/upcoming_bookings" %>
+  <% end %>
+</div>

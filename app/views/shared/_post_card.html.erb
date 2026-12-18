@@ -1,0 +1,66 @@
+<%# Reusable Airbnb-style photo-first card for Browse, Home, and Public Profile. %>
+<%# Expects local: post. Optional: dom_id_prefix (defaults to "post"), turbo_frame_top (defaults to true). %>
+<%
+  card_photo = post.display_photo
+  frame_data = local_assigns.fetch(:turbo_frame_top, true) ? { turbo_frame: "_top" } : {}
+  card_id = local_assigns[:skip_id] ? nil : "#{local_assigns.fetch(:dom_id_prefix, 'post')}_#{post.id}"
+  pet_names = post.pets.map(&:name).join(", ")
+  show_lock = post.friends_only?
+  show_overnight = !show_lock && post.overnight_text.present?
+%>
+<%= tag.article(class: "browse-card", id: card_id) do %>
+  <div class="browse-card__media">
+    <% if card_photo %>
+      <%= image_tag card_photo,
+                    alt: "Photo for #{post.title}",
+                    class: "browse-card__img",
+                    loading: "lazy" %>
+    <% else %>
+      <div class="browse-card__placeholder" aria-hidden="true">
+        <%= lucide_icon(service_icon_name(post.service_type), css_class: "browse-card__placeholder-icon") %>
+      </div>
+    <% end %>
+
+    <%# At most 2 translucent white pills with backdrop blur on the photo %>
+    <div class="browse-card__media-top">
+      <span class="browse-glass-pill browse-card-service">
+        <%= post.service_type_name %>
+      </span>
+
+      <% if show_lock %>
+        <span class="browse-glass-pill browse-glass-pill--icon" title="Friends only" aria-label="Friends only">
+          <%= lucide_icon("lock", css_class: "ui-icon ui-icon--sm") %>
+          <span class="sr-only">Friends only</span>
+        </span>
+      <% elsif show_overnight %>
+        <span class="browse-glass-pill browse-card-overnight">
+          <%= post.overnight_text %>
+        </span>
+      <% end %>
+    </div>
+  </div>
+
+  <div class="browse-card__body">
+    <h2 class="browse-card-title">
+      <%= link_to post.title, post_path(post), class: "browse-card__link", data: frame_data %>
+    </h2>
+
+    <p class="browse-card__meta">
+      <% if pet_names.present? %>
+        <span class="browse-card-pets"><%= pet_names %></span>
+        <span class="browse-card__dot" aria-hidden="true">·</span>
+      <% end %>
+      <span class="browse-card-dates"><%= compact_date_range(post) %></span>
+      <span class="browse-card__dot" aria-hidden="true">·</span>
+      <span class="browse-card-place"><%= post.place_text %></span>
+    </p>
+
+    <p class="browse-card__price-row">
+      <% if post.price_text.present? %>
+        <span class="browse-card-price"><%= post.price_text %></span>
+      <% else %>
+        <span class="browse-card-price browse-card-price--open">Open to offers</span>
+      <% end %>
+    </p>
+  </div>
+<% end %>

@@ -1,0 +1,23 @@
+<%# Issue #40: the booked sitter's records of this care task today, and the form to record it again.
+    Locals: booking, task, executions (today's records of this task, oldest first). %>
+<div class="task-executions" id="task-executions-<%= task.id %>">
+  <p class="task-executions__progress">Today: <%= executions.size %> of <%= task.times_per_day %> done</p>
+  <% if executions.any? %>
+    <ul class="task-executions__list">
+      <% executions.each do |execution| %>
+        <li>
+          <strong><%= execution.performed_at.strftime("%-l:%M %p") %></strong>
+          <% if execution.note.present? %>· <%= execution.note %><% end %>
+        </li>
+      <% end %>
+    </ul>
+  <% end %>
+  <%= form_with model: TaskExecution.new, url: booking_task_executions_path(booking), local: true,
+                class: "task-executions__form" do |f| %>
+    <%= f.hidden_field :care_task_id, value: task.id, id: nil %>
+    <%= f.label :note, "Note", for: "task_execution_note_#{task.id}", class: "form-label" %>
+    <%= f.text_field :note, id: "task_execution_note_#{task.id}", maxlength: 1000, class: "form-control",
+                            placeholder: "Optional, e.g. ate everything" %>
+    <%= f.submit "Mark done", class: "btn btn-sm btn-primary" %>
+  <% end %>
+</div>

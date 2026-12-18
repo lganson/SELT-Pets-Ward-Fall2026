@@ -1,0 +1,85 @@
+<%# Upcoming bookings section beneath the dashboard tabs: frameless hairline-divided rows %>
+<section class="dash-section dash-section--divided" aria-labelledby="upcoming-bookings-heading">
+  <div class="dash-group__head">
+    <div>
+      <h2 id="upcoming-bookings-heading" class="dash-panel__title">Upcoming bookings</h2>
+      <p class="dash-panel__sub">Confirmed stays across your owner and sitter roles.</p>
+    </div>
+    <%= link_to "View all", bookings_path, class: "dash-link" %>
+  </div>
+
+  <% if @upcoming_bookings.any? %>
+    <ul class="dash-list">
+      <% @upcoming_bookings.each do |entry| %>
+        <%
+          booking = entry[:booking]
+          role = entry[:role]
+          post = booking.post
+          counterparty_account = role == :owner ? booking.offer&.caretaker_profile&.account : post.pet_owner_profile&.account
+          counterparty = if role == :owner
+                           counterparty_account ? "Sitter: #{counterparty_account.first_name}" : nil
+                         else
+                           counterparty_account ? "Owner: #{counterparty_account.first_name}" : nil
+                         end
+        %>
+        <li class="dash-list__item">
+          <div class="dash-row">
+            <%= link_to post_path(post), class: "dash-row__thumb-link", aria: { label: post.title } do %>
+              <% if (thumb = post.display_photo) %>
+                <%= image_tag thumb, alt: "", class: "dash-row__thumb", loading: "lazy" %>
+              <% else %>
+                <span class="dash-row__placeholder" aria-hidden="true">
+                  <%= lucide_icon("calendar", css_class: "ui-icon ui-icon--sm") %>
+                </span>
+              <% end %>
+            <% end %>
+
+            <span class="dash-row__main">
+              <span class="dash-row__title-line">
+                <%= link_to post.title, post_path(post), class: "dash-row__title" %>
+                <span class="status-pill <%= role == :owner ? 'status-pill--booked' : 'status-pill--pending' %>">
+                  <%= role == :owner ? "As owner" : "As sitter" %>
+                </span>
+              </span>
+              <span class="dash-row__meta">
+                <% if post.date_range_text.present? %>
+                  <span><%= post.date_range_text %></span>
+                <% end %>
+                <% if counterparty_account %>
+                  <% if post.date_range_text.present? %><span class="meta-dot" aria-hidden="true">·</span><% end %>
+                  <%= link_to_profile(counterparty_account, css_class: "user-profile-link user-profile-link--inline") do %>
+                    <%= render_avatar(counterparty_account, size: :xs) %>
+                    <span><%= role == :owner ? "Sitter:" : "Owner:" %> <%= counterparty_account.first_name %></span>
+                  <% end %>
+                <% end %>
+                <% if post.pets.any? %>
+                  <span class="meta-dot" aria-hidden="true">·</span>
+                  <span><%= post.pets.map(&:name).to_sentence %></span>
+                <% end %>
+              </span>
+            </span>
+
+            <span class="dash-row__end">
+              <span class="status-pill <%= booking.settled? ? 'status-pill--settled' : 'status-pill--booked' %>"><%= booking.settled? ? "Settled" : "Confirmed" %></span>
+              <% if booking.agreed_price_cents.present? %>
+                <span class="dash-row__sub"><%= format_cents_compact(booking.agreed_price_cents) %></span>
+              <% end %>
+            </span>
+
+            <%= link_to post_path(post), class: "dash-row__chevron-link", aria: { label: "View #{post.title}" } do %>
+              <%= lucide_icon("chevron-right", css_class: "dash-row__chevron") %>
+            <% end %>
+          </div>
+        </li>
+      <% end %>
+    </ul>
+  <% else %>
+    <div class="bookings-section-empty">
+      <%= profile_empty_bookings_illustration(css_class: "bookings-section-empty__art") %>
+      <p class="text-muted mb-0">You're all caught up. Your upcoming stays will appear here.</p>
+      <% if @past_bookings_count.positive? %>
+        <%= link_to "View #{pluralize(@past_bookings_count, 'past booking')}", bookings_path, class: "dash-link" %>
+      <% end %>
+    </div>
+  <% end %>
+</section>

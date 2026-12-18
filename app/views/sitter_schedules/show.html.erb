@@ -1,0 +1,14 @@
+<div class="hub-shell sitter-schedule-page">
+  <header class="hub-head">
+    <div>
+      <h1 class="hub-head__title">My Sitter Schedule</h1>
+      <p class="hub-head__sub">Your confirmed bookings across dates. Select any day to see its visits and routine.</p>
+    </div>
+    <div class="page-header-actions">
+      <%= link_to "My Profile", profile_path, class: "btn btn-sm btn-outline-secondary" %>
+      <%= link_to "My Offers", offers_path, class: "btn btn-sm btn-outline-secondary" %>
+    </div>
+  </header>
+
+  <%= render "sitter_schedules/calendar", schedule: @schedule %>
+</div>

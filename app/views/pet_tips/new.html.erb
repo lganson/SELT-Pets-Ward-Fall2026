@@ -1,0 +1,126 @@
+<%# Issue #45: edit a tip, often started from a chatbot answer, before sharing it. %>
+<%# Shared from a chat (PetTipDraft), it also offers that chat's pet photos and AI visuals. %>
+<%
+  draft = @draft
+  from_chat = draft&.any?
+  find_images_action = draft&.turns&.any? ? draft_pet_tips_path : new_pet_tip_path
+  find_images_method = draft&.turns&.any? ? "post" : "get"
+%>
+<div class="hig-page hig-page--wide tip-compose">
+  <header class="settings-head">
+    <div>
+      <%= link_to "‹ Pet Tips", chatbot_path, class: "settings-back" %>
+      <h1 class="settings-head__title">New pet tip</h1>
+      <p class="settings-head__sub">Share what you learned with everyone on Petsward. Edit anything before you publish.</p>
+    </div>
+  </header>
+
+  <%= form_with model: @pet_tip, local: true, data: { turbo: false } do |f| %>
+    <% if @pet_tip.errors.any? %>
+      <div class="alert alert-danger">
+        <ul>
+          <% @pet_tip.errors.full_messages.each do |message| %>
+            <li><%= message %></li>
+          <% end %>
+        </ul>
+      </div>
+    <% end %>
+
+    <% if draft&.turns&.any? %>
+      <%= hidden_field_tag :chat_context, draft.to_json %>
+    <% end %>
+
+    <section class="tip-compose__section">
+      <div class="form-group">
+        <%= f.label :title, class: "form-label" %>
+        <%= f.text_field :title, maxlength: PetTip::MAX_TITLE_LENGTH, class: "form-control tip-compose__title" %>
+      </div>
+
+      <div class="form-group">
+        <%= f.label :body, class: "form-label" %>
+        <%= f.text_area :body, rows: 6, maxlength: PetTip::MAX_BODY_LENGTH, class: "form-control" %>
+      </div>
+    </section>
+
+    <% if from_chat %>
+      <section class="tip-compose__section" aria-labelledby="tip-from-chat-heading">
+        <div class="tip-compose__section-head">
+          <h2 id="tip-from-chat-heading" class="tip-compose__heading">From your chat</h2>
+          <p class="tip-compose__hint">Pick the pet photos and visuals to show with your tip.</p>
+        </div>
+
+        <% if draft.pets.any? %>
+          <h3 class="tip-compose__subheading">Pet photos <span>Up to <%= PetTip::MAX_PHOTOS %></span></h3>
+          <div class="tip-pick-grid tip-pick-grid--photos">
+            <% draft.pets.each do |pet| %>
+              <label class="tip-pick tip-pick--photo" for="pet_photo_<%= pet.id %>">
+                <%= check_box_tag "pet_photo_ids[]", pet.id, @selected_pet_ids.include?(pet.id),
+                                  id: "pet_photo_#{pet.id}", class: "tip-pick__input" %>
+                <span class="tip-pick__media">
+                  <%= image_tag pet.photo, alt: "Photo of #{pet.name}", class: "tip-pick__img", loading: "lazy" %>
+                  <span class="tip-pick__check" aria-hidden="true"><%= lucide_icon("check", css_class: "tip-pick__check-icon") %></span>
+                </span>
+                <span class="tip-pick__caption">
+                  <strong><%= pet.name %></strong>
+                  <span><%= [ pet.species, pet.breed.presence ].compact.join(" · ") %></span>
+                </span>
+              </label>
+            <% end %>
+          </div>
+        <% end %>
+
+        <% if draft.visuals.any? %>
+          <h3 class="tip-compose__subheading">From the assistant <span>Up to <%= PetTipVisuals::MAX_PER_TIP %></span></h3>
+          <div class="tip-pick-grid tip-pick-grid--visuals">
+            <% draft.visuals.each_with_index do |visual, idx| %>
+              <label class="tip-pick tip-pick--visual" for="tip_visual_<%= idx %>">
+                <%= check_box_tag "visual_indexes[]", idx, @selected_visual_indexes.include?(idx),
+                                  id: "tip_visual_#{idx}", class: "tip-pick__input" %>
+                <span class="tip-pick__media tip-pick__media--visual" aria-hidden="true">
+                  <span class="tip-pick__preview"><%= render "pet_tips/visual", visual: visual %></span>
+                  <span class="tip-pick__check"><%= lucide_icon("check", css_class: "tip-pick__check-icon") %></span>
+                </span>
+                <span class="tip-pick__caption">
+                  <strong><%= PetTipVisuals.label(visual) %></strong>
+                  <span><%= visual.dig("data", "title") %></span>
+                </span>
+              </label>
+            <% end %>
+          </div>
+        <% end %>
+      </section>
+    <% end %>
+
+    <%# Issue #51 (Justen): optional compact breed photo picker from Pixabay, or saved samples when down. %>
+    <section class="tip-compose__section pet-tip-photo" aria-labelledby="tip-breed-photo-heading">
+      <div class="pet-tip-photo__header">
+        <div>
+          <h2 id="tip-breed-photo-heading" class="tip-compose__heading">Breed photo <span class="text-muted small">(optional)</span></h2>
+          <p class="tip-compose__hint"><%= from_chat ? "Or add a stock photo of a breed." : "Add a stock photo of a breed." %></p>
+        </div>
+        <div class="pet-tip-photo__search">
+          <%= label_tag :image_query, "Find images for a different pet or breed", class: "sr-only" %>
+          <%= text_field_tag :image_query, @image_query, placeholder: "Search a pet or breed, e.g. Siamese", class: "form-control" %>
+          <button type="submit"
+                  formaction="<%= find_images_action %>"
+                  formmethod="<%= find_images_method %>"
+                  formnovalidate="formnovalidate"
+                  class="btn btn-sm btn-outline-secondary">Find images</button>
+        </div>
+      </div>
+
+      <% if @image_result %>
+        <%= render "shared/pet_images_gallery",
+                   result: @image_result,
+                   selectable: true,
+                   selected_url: @pet_tip.image_url,
+                   field_name: "pet_tip[image_url]" %>
+      <% end %>
+    </section>
+
+    <div class="tip-compose__actions">
+      <%= link_to "Back to Pet Tips", chatbot_path, class: "btn btn-sm btn-outline-secondary" %>
+      <%= f.submit "Publish tip", class: "btn btn-primary" %>
+    </div>
+  <% end %>
+</div>

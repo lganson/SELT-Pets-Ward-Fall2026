@@ -1,0 +1,52 @@
+<div class="daily-schedule-section" id="daily-schedule-card">
+  <div class="daily-schedule__header">
+    <div>
+      <h2 class="post-section-heading">Daily Schedule Calendar</h2>
+      <% unless schedule.empty? %>
+        <p class="daily-schedule__sub">
+          <% if schedule.post&.date_range_text %>
+            <%= schedule.post.date_range_text %> ·
+          <% end %>
+          <%= pluralize(schedule.days.size, "day") %> of care
+        </p>
+      <% end %>
+    </div>
+  </div>
+
+  <% unless schedule.empty? %>
+    <div class="daily-schedule__scroll">
+      <div class="daily-schedule__strip">
+        <% schedule.days.each do |day| %>
+          <div class="day-row daily-schedule__day" data-date="<%= day.date %>">
+            <div class="daily-schedule__day-head">
+              <span class="daily-schedule__month"><%= day.date.strftime("%b") %></span>
+              <span class="daily-schedule__num"><%= day.date.strftime("%-d") %></span>
+              <span class="daily-schedule__weekday"><%= day.weekday_short %></span>
+            </div>
+            <p class="daily-schedule__summary"><%= day.summary_text %></p>
+
+            <% if day.tasks.any? %>
+              <ul class="daily-schedule__tasks">
+                <% day.tasks.each do |task| %>
+                  <li class="daily-schedule__task">
+                    <span class="daily-schedule__task-name"><%= task.name %></span>
+                    <% if task.pet.present? %>
+                      <span class="daily-schedule__task-pet"><%= task.pet.name %></span>
+                    <% end %>
+                    <span class="daily-schedule__task-meta">
+                      <%= pluralize(task.times_per_day, "time") %>/day<% if task.duration.present? %> · <%= task.duration %> min<% end %>
+                    </span>
+                  </li>
+                <% end %>
+              </ul>
+            <% else %>
+              <p class="text-muted small">No tasks scheduled</p>
+            <% end %>
+          </div>
+        <% end %>
+      </div>
+    </div>
+  <% else %>
+    <p class="text-muted" id="no-schedule-tasks"><% if schedule.has_tasks? %>This post doesn't have dates yet<% else %>The owner hasn't added care tasks yet<% end %></p>
+  <% end %>
+</div>

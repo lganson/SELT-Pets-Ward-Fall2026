@@ -1,0 +1,5 @@
+en:
+  activerecord:
+    attributes:
+      offer:
+        caretaker_profile: "Sitter profile"

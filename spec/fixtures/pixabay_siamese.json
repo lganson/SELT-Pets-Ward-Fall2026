@@ -1,0 +1,36 @@
+{
+  "total": 3,
+  "totalHits": 3,
+  "hits": [
+    {
+      "id": 1001,
+      "pageURL": "https://pixabay.com/photos/siamese-cat-1001/",
+      "type": "photo",
+      "tags": "siamese, cat, feline",
+      "webformatURL": "https://cdn.pixabay.com/photo/siamese-1_640.jpg",
+      "webformatWidth": 640,
+      "webformatHeight": 426,
+      "user": "cat_photographer"
+    },
+    {
+      "id": 1002,
+      "pageURL": "https://pixabay.com/photos/siamese-kitten-1002/",
+      "type": "photo",
+      "tags": "siamese, kitten, pet",
+      "webformatURL": "https://cdn.pixabay.com/photo/siamese-2_640.jpg",
+      "webformatWidth": 640,
+      "webformatHeight": 426,
+      "user": "pet_lover"
+    },
+    {
+      "id": 1003,
+      "pageURL": "https://pixabay.com/photos/siamese-portrait-1003/",
+      "type": "photo",
+      "tags": "siamese, blue eyes, cat",
+      "webformatURL": "https://cdn.pixabay.com/photo/siamese-3_640.jpg",
+      "webformatWidth": 640,
+      "webformatHeight": 426,
+      "user": "studio_pets"
+    }
+  ]
+}

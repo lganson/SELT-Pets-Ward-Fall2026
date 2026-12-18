@@ -1,0 +1,7 @@
+# Issue #44: saved tips shown when the live chatbot (Gemini) can't answer, for example when
+# the service is down, the free-tier rate limit is hit, or GEMINI_API_KEY isn't set.
+- "Keep chocolate, grapes, raisins, onions and xylitol away from dogs and cats. If your pet eats any of them, call a vet."
+- "Fresh water every day matters more than most people think. Wash the bowl too, not just the water."
+- "Sudden changes in eating, drinking, sleeping or litter habits are worth a call to your vet."
+- "Before a sitter visit, write down your pet's feeding amounts, medications and your vet's phone number."
+- "A tired dog is a calm dog: a walk before you leave helps your pet settle while you're away."

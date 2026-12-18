@@ -1,0 +1,140 @@
+<% content_for(:title) { "Create account | Petsward" } %>
+<% content_for(:head) do %>
+  <meta name="view-transition" content="same-origin">
+  <meta name="turbo-cache-control" content="no-cache">
+<% end %>
+
+<%
+  inline_fields = %i[first_name last_name email password password_confirmation base]
+  other_errors = @account.errors.reject { |err| inline_fields.include?(err.attribute) }.map(&:full_message).uniq
+  error_icon = '<svg class="field-error-icon" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 1.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13ZM8 4.75a.75.75 0 0 1 .75.75v3.25a.75.75 0 0 1-1.5 0V5.5A.75.75 0 0 1 8 4.75Zm0 6.75a.9.9 0 1 1 0-1.8.9.9 0 0 1 0 1.8Z"/></svg>'.html_safe
+%>
+
+<section class="auth-shell"
+         aria-labelledby="signup-heading"
+         style="--auth-bg-image: url('<%= asset_path("auth-pets-bg.jpg") %>');">
+  <div class="auth-stack auth-stack--wide">
+    <div class="card auth-card auth-sheet auth-sheet--wide">
+      <div class="auth-header">
+        <%= image_tag "petsward-icon.png", alt: "", class: "auth-logo-icon", aria: { hidden: true } %>
+        <h1 id="signup-heading" class="auth-title">Create account</h1>
+      </div>
+
+      <% if other_errors.any? %>
+        <div class="auth-inline-alert" role="alert">
+          <% other_errors.each do |message| %>
+            <p class="field-error"><%= error_icon %><span><%= message %></span></p>
+          <% end %>
+        </div>
+      <% end %>
+
+      <%= form_with model: @account, url: accounts_path, method: :post, local: true, class: "auth-form" do |f| %>
+        <div class="auth-fields">
+          <div class="form-row">
+            <div class="form-group form-col">
+              <%= f.label :first_name, "First name", class: "form-label" %>
+              <%= f.text_field :first_name,
+                               autofocus: true,
+                               autocomplete: "given-name",
+                               placeholder: "First name",
+                               aria: { invalid: @account.errors[:first_name].any? },
+                               class: "form-control" %>
+              <% @account.errors.full_messages_for(:first_name).uniq.each do |message| %>
+                <p class="field-error" role="alert"><%= error_icon %><span><%= message %></span></p>
+              <% end %>
+            </div>
+
+            <div class="form-group form-col">
+              <%= f.label :last_name, "Last name", class: "form-label" %>
+              <%= f.text_field :last_name,
+                               autocomplete: "family-name",
+                               placeholder: "Last name",
+                               aria: { invalid: @account.errors[:last_name].any? },
+                               class: "form-control" %>
+              <% @account.errors.full_messages_for(:last_name).uniq.each do |message| %>
+                <p class="field-error" role="alert"><%= error_icon %><span><%= message %></span></p>
+              <% end %>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <%= f.label :email, "Email", class: "form-label" %>
+            <%= f.email_field :email,
+                              autocomplete: "email",
+                              placeholder: "name@example.com",
+                              aria: { invalid: @account.errors[:email].any? },
+                              class: "form-control" %>
+            <% @account.errors.full_messages_for(:email).uniq.each do |message| %>
+              <p class="field-error" role="alert"><%= error_icon %><span><%= message %></span></p>
+            <% end %>
+          </div>
+
+          <div class="auth-password-block">
+            <div class="form-row">
+              <div class="form-group form-col">
+                <%= f.label :password, "Password", class: "form-label" %>
+                <%= f.password_field :password,
+                                     autocomplete: "new-password",
+                                     placeholder: "Create password",
+                                     aria: { invalid: @account.errors[:password].any? },
+                                     class: "form-control" %>
+                <% @account.errors.full_messages_for(:password).uniq.each do |message| %>
+                  <p class="field-error" role="alert"><%= error_icon %><span><%= message %></span></p>
+                <% end %>
+              </div>
+
+              <div class="form-group form-col">
+                <%= f.label :password_confirmation, "Password confirmation", class: "form-label" %>
+                <%= f.password_field :password_confirmation,
+                                     autocomplete: "new-password",
+                                     placeholder: "Re-enter password",
+                                     aria: { invalid: @account.errors[:password_confirmation].any? },
+                                     class: "form-control" %>
+                <% @account.errors.full_messages_for(:password_confirmation).uniq.each do |message| %>
+                  <p class="field-error" role="alert"><%= error_icon %><span><%= message %></span></p>
+                <% end %>
+              </div>
+            </div>
+            <small class="form-hint auth-password-hint">
+              6+ characters with uppercase, lowercase, number, and symbol.
+            </small>
+          </div>
+
+          <fieldset class="auth-role-group">
+            <legend class="auth-role-legend">Select Role(s)</legend>
+            <div class="auth-role-tray <%= 'auth-role-tray--error' if @account.errors[:base].any? %>">
+              <div class="auth-role-grid">
+                <div class="role-tile">
+                  <%= f.check_box :role_pet_owner, { class: "role-tile-input" }, "1", "0" %>
+                  <div class="role-tile-body">
+                    <%= f.label :role_pet_owner, "Pet owner", class: "role-tile-title" %>
+                    <span class="role-tile-desc">Share pets &amp; book care</span>
+                  </div>
+                </div>
+
+                <div class="role-tile">
+                  <%= f.check_box :role_caretaker, { class: "role-tile-input" }, "1", "0" %>
+                  <div class="role-tile-body">
+                    <%= f.label :role_caretaker, "Pet caretaker", class: "role-tile-title" %>
+                    <span class="role-tile-desc">Offer sitting &amp; care</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <% @account.errors.full_messages_for(:base).uniq.each do |message| %>
+              <p class="field-error" role="alert"><%= error_icon %><span><%= message %></span></p>
+            <% end %>
+          </fieldset>
+
+          <div class="auth-cta-wrap">
+            <%= f.submit "Sign up", class: "btn btn-primary btn-block auth-cta" %>
+          </div>
+        </div>
+      <% end %>
+    </div>
+
+    <p class="auth-footer">
+      Already have an account? <%= link_to "Log in", login_path %>
+    </p>
+  </div>
+</section>

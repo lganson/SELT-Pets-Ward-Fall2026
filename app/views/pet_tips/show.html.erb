@@ -1,0 +1,76 @@
+<%# Issue #45: one shared pet tip, with any pet photos and AI visuals picked from its chat. %>
+<%
+  gallery = @pet_tip.photos.select { |photo| photo.blob&.persisted? }.map { |photo| { src: photo, alt: "Pet photo for #{@pet_tip.title}" } }
+  gallery << { src: @pet_tip.image_url, alt: @pet_tip.title } if @pet_tip.image_url.present?
+  shown_photos = gallery.first(5)
+%>
+<article class="hig-page tip-view" id="pet-tip">
+  <header class="tip-view__head">
+    <div class="tip-view__top-bar">
+      <%= link_to "‹ Pet Tips", chatbot_path, class: "settings-back" %>
+      <% if @pet_tip.account_id == current_account.id %>
+        <div class="pf-menu tip-view__options" data-controller="dropdown">
+          <button type="button"
+                  class="pf-menu__trigger"
+                  aria-label="Pet tip options"
+                  aria-haspopup="true"
+                  aria-expanded="false"
+                  data-dropdown-target="toggle"
+                  data-action="click->dropdown#toggle">
+            <%= lucide_icon("more-horizontal", css_class: "ui-icon") %>
+          </button>
+          <div class="pf-menu__popover" data-dropdown-target="menu">
+            <%= button_to pet_tip_path(@pet_tip), method: :delete,
+                          class: "btn pf-menu__item pf-menu__item--danger",
+                          form: { data: { turbo_confirm: "Delete this shared pet tip? This can't be undone." } } do %>
+              <%= lucide_icon("trash", css_class: "pf-menu__icon") %>Delete pet tip
+            <% end %>
+          </div>
+        </div>
+      <% end %>
+    </div>
+    <div class="tip-view__title-row">
+      <h1 class="tip-view__title"><%= @pet_tip.title %></h1>
+      <span class="badge">Pet tip</span>
+    </div>
+    <p class="tip-view__byline">
+      <%= link_to public_profile_path(@pet_tip.account), class: "user-profile-link user-profile-link--inline" do %>
+        <%= render_avatar(@pet_tip.account, size: :xs) %>
+        <span>By <%= @pet_tip.account.first_name %></span>
+      <% end %>
+      <span class="meta-dot" aria-hidden="true">·</span>
+      <span><%= @pet_tip.created_at.strftime("%b %-d, %Y") %></span>
+    </p>
+  </header>
+
+  <%# Same uncropped photo row as a care request (photo_frame_controller.js). %>
+  <% if shown_photos.any? %>
+    <div class="post-gallery tip-view__gallery"
+         data-controller="photo-frame"
+         style="--photo-count: <%= shown_photos.size %>; --ratio-sum: <%= (shown_photos.size * 4 / 3.0).round(4) %>;">
+      <% shown_photos.each do |item| %>
+        <div class="post-gallery__tile">
+          <%= image_tag item[:src], alt: item[:alt], class: "post-gallery__img",
+                                    data: { photo_frame_target: "image",
+                                            action: "load->photo-frame#measure error->photo-frame#measure" } %>
+        </div>
+      <% end %>
+    </div>
+  <% end %>
+
+  <div class="tip-view__body">
+    <%= simple_format(@pet_tip.body) %>
+  </div>
+
+  <% if @pet_tip.visuals.any? %>
+    <div class="tip-view__visuals chat-visuals is-revealed">
+      <% @pet_tip.visuals.each do |visual| %>
+        <%= render "pet_tips/visual", visual: visual %>
+      <% end %>
+    </div>
+  <% end %>
+
+  <div class="tip-view__actions">
+    <%= link_to "Back to Pet Tips", chatbot_path, class: "btn btn-sm btn-outline-secondary" %>
+  </div>
+</article>

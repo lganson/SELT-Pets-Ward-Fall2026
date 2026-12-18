@@ -1,0 +1,153 @@
+<%
+  today = Date.current
+  open_posts   = @posts.reject { |p| p.booked? || (p.end_date.present? && p.end_date < today) }
+  booked_posts = @posts.select { |p| p.booked? && !(p.booking&.settled? || (p.end_date.present? && p.end_date < today)) }
+  past_posts   = @posts - open_posts - booked_posts
+  groups = [
+    ["Open",   open_posts],
+    ["Booked", booked_posts],
+    ["Past",   past_posts]
+  ].select { |_, list| list.any? }
+%>
+<div class="hub-shell my-posts-shell">
+  <header class="hub-head">
+    <div>
+      <h1 class="hub-head__title">My Posts</h1>
+      <p class="hub-head__sub">Manage your care requests, incoming sitter offers, and active bookings.</p>
+    </div>
+    <div>
+      <%= link_to "New post", new_post_path, class: "btn btn-primary" %>
+    </div>
+  </header>
+
+  <% if @posts.empty? %>
+    <div class="hub-empty">
+      <%= profile_empty_requests_illustration(css_class: "pf-empty__art") %>
+      <h2 class="hub-empty__title">No care requests yet</h2>
+      <p class="hub-empty__copy">You haven't created any care posts yet. Draft a request with dates, pricing, and daily routines whenever you need a sitter.</p>
+      <div class="hub-empty__actions">
+        <%= link_to "Create care request", new_post_path, class: "btn btn-primary" %>
+      </div>
+    </div>
+  <% else %>
+    <% groups.each do |group_label, posts| %>
+      <section class="my-posts-group">
+        <div class="my-posts-group__head">
+          <h2 class="my-posts-group__title"><%= group_label %></h2>
+          <span class="my-posts-group__count"><%= posts.size %></span>
+        </div>
+
+        <div class="my-posts-list">
+          <% posts.each do |post| %>
+            <% row_photo = post.display_photo %>
+            <% offers = post.offers.includes(caretaker_profile: { account: { avatar_attachment: :blob } }).to_a %>
+            <% pending_offers = offers.select { |o| o.status == "pending" } %>
+            <% booked_sitter = post.booking&.offer&.caretaker_profile&.account %>
+            <% task_count = post.care_tasks.size %>
+            <% pill_class, pill_label =
+                 if post.booking&.settled?
+                   ["status-pill--settled", "Settled"]
+                 elsif post.booked?
+                   ["status-pill--booked", "Booked"]
+                 elsif post.end_date.present? && post.end_date < today
+                   ["status-pill--settled", "Past"]
+                 elsif post.visibility == "private"
+                   ["status-pill--settled", "Draft"]
+                 else
+                   ["status-pill--open", "Open"]
+                 end %>
+
+            <article class="card post-card my-post-card">
+              <div class="my-post-card__media">
+                <% if row_photo %>
+                  <%= image_tag row_photo,
+                                alt: "Photo for #{post.title}",
+                                class: "my-post-card__img",
+                                loading: "lazy" %>
+                <% else %>
+                  <div class="my-post-card__placeholder" aria-hidden="true">
+                    <%= lucide_icon(service_icon_name(post.service_type), css_class: "ui-icon ui-icon--lg") %>
+                  </div>
+                <% end %>
+              </div>
+
+              <div class="my-post-card__body">
+                <div class="my-post-card__top">
+                  <div class="my-post-card__badges">
+                    <span class="status-pill <%= pill_class %>"><%= pill_label %></span>
+                    <% if post.visibility != "public" %>
+                      <span class="my-post-card__vis"><%= post.visibility_name %></span>
+                    <% end %>
+                    <% if post.overnight_text %>
+                      <span class="my-post-card__vis"><%= post.overnight_text %></span>
+                    <% end %>
+                  </div>
+                  <% if post.price_text %>
+                    <span class="my-post-card__price"><%= post.price_text %></span>
+                  <% end %>
+                </div>
+
+                <h3 class="my-post-card__title">
+                  <%= link_to post.title, post_path(post), class: "my-post-card__link" %>
+                </h3>
+
+                <p class="my-post-card__meta">
+                  <% if post.date_range_text %>
+                    <span><%= post.date_range_text %></span>
+                  <% end %>
+                  <% if post.service_type_name %>
+                    <span class="meta-dot" aria-hidden="true">·</span>
+                    <span><%= post.service_type_name %></span>
+                  <% end %>
+                  <% if post.place_text %>
+                    <span class="meta-dot" aria-hidden="true">·</span>
+                    <span><%= post.place_text %></span>
+                  <% end %>
+                </p>
+
+                <p class="my-post-card__sub">
+                  <% if post.pets.any? %>
+                    <span>
+                      <% if task_count > 0 %>
+                        <% post.pets.each_with_index do |pet, idx| %><%= ", " if idx > 0 %><span class="care-task-card--compact my-post-card__inline-pet"><span class="care-task-card__footer my-post-card__inline-pet-inner"><span class="care-task-card__pet-badge my-post-card__inline-pet-text"><%= pet.name %></span></span></span><% end %>
+                      <% else %>
+                        <%= post.pets.map(&:name).to_sentence %>
+                      <% end %>
+                    </span>
+                  <% end %>
+                  <% if task_count > 0 %>
+                    <% if post.pets.any? %><span class="meta-dot" aria-hidden="true">·</span><% end %>
+                    <span><%= pluralize(task_count, "daily task") %></span>
+                  <% end %>
+                </p>
+              </div>
+
+              <div class="my-post-card__stat">
+                <% if booked_sitter %>
+                  <%= link_to_avatar(booked_sitter, size: :md) %>
+                  <div class="my-post-card__stat-copy">
+                    <span class="my-post-card__stat-label">Booked sitter</span>
+                    <strong class="my-post-card__stat-name"><%= link_to_profile(booked_sitter, booked_sitter.first_name) %></strong>
+                  </div>
+                <% else %>
+                  <% shown_offers = pending_offers.any? ? pending_offers : offers %>
+                  <div class="my-post-card__stat-num"><%= pluralize(shown_offers.size, "offer") %></div>
+                  <% if shown_offers.any? %>
+                    <div class="my-post-card__avatar-stack">
+                      <% shown_offers.first(4).each do |offer| %>
+                        <% offer_sitter = offer.caretaker_profile.account %>
+                        <%= link_to_avatar(offer_sitter, size: :sm, css_class: "my-post-card__stacked-avatar", link_class: "user-avatar-link my-post-card__stacked-link") %>
+                      <% end %>
+                    </div>
+                  <% else %>
+                    <span class="my-post-card__stat-empty">Awaiting offers</span>
+                  <% end %>
+                <% end %>
+              </div>
+            </article>
+          <% end %>
+        </div>
+      </section>
+    <% end %>
+  <% end %>
+</div>

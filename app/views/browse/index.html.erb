@@ -1,0 +1,193 @@
+<%# Issue #47: filter & search form lives inside this Turbo Frame so filtering swaps only the results. %>
+<div class="browse-transition-root" data-controller="browse-transition">
+<%= turbo_frame_tag "browse_results" do %>
+<%
+  service_chips = [
+    { key: nil,        label: "All",      icon: "all" },
+    { key: "sitting",  label: "Sitting",  icon: "sitting" },
+    { key: "walking",  label: "Walking",  icon: "walking" },
+    { key: "feeding",  label: "Feeding",  icon: "feeding" },
+    { key: "grooming", label: "Grooming", icon: "grooming" },
+    { key: "boarding", label: "Boarding", icon: "boarding" }
+  ]
+  active_service = @filters[:service_type].presence
+%>
+<div class="browse-shell">
+  <div class="browse-head">
+    <h1 class="browse-head__title">Open Care Requests</h1>
+    <% if @total_count.positive? %>
+      <span class="browse-head__count"><%= pluralize(@total_count, "request") %></span>
+    <% end %>
+  </div>
+
+  <%# Airbnb-style single pill search bar: inline labels separated by hairlines + round search button %>
+  <%= form_with url: browse_path, method: :get,
+                data: { turbo_frame: "browse_results", turbo_action: "advance" },
+                class: "browse-pill-form" do |form| %>
+    <div class="browse-pill">
+      <div class="browse-pill__seg browse-pill__seg--query">
+        <%= form.label :q, class: "browse-pill__label" do %>Search<span class="sr-only"> care requests</span><% end %>
+        <%= form.search_field :q, value: @query, placeholder: "Pet, breed, or keyword", class: "browse-pill__input" %>
+      </div>
+
+      <span class="browse-pill__divider" aria-hidden="true"></span>
+
+      <div class="browse-pill__seg browse-pill__seg--service">
+        <%= form.label :service_type, "Service", class: "browse-pill__label" %>
+        <%= form.select :service_type, Post::SERVICE_TYPES.map { |s| [ s.humanize, s ] },
+                        { include_blank: "All services", selected: @filters[:service_type] },
+                        class: "browse-pill__select" %>
+      </div>
+
+      <span class="browse-pill__divider" aria-hidden="true"></span>
+
+      <div class="browse-pill__seg browse-pill__seg--place">
+        <%= form.label :place, "Place", class: "browse-pill__label" %>
+        <%= form.select :place, Post::PLACE_LABELS.invert,
+                        { include_blank: "All places", selected: @filters[:place] },
+                        class: "browse-pill__select" %>
+      </div>
+
+      <span class="browse-pill__divider" aria-hidden="true"></span>
+
+      <div class="browse-pill__seg browse-pill__seg--dates">
+        <span class="browse-pill__label" aria-hidden="true">Dates</span>
+        <%
+          start_display = Post.parse_filter_date(@filters[:start_date])&.strftime("%m/%d/%Y")
+          end_display = Post.parse_filter_date(@filters[:end_date])&.strftime("%m/%d/%Y")
+        %>
+        <div class="browse-pill__dates-row">
+          <%# From: nothing before today. %>
+          <div class="browse-pill__date-wrap" data-controller="date-picker" data-date-picker-min-today-value="true">
+            <%= form.label :start_date, "From", class: "sr-only" %>
+            <%= form.date_field :start_date, value: @filters[:start_date],
+                                             class: "sr-only",
+                                             tabindex: "-1",
+                                             data: { date_picker_target: "input" } %>
+            <button type="button"
+                    class="browse-pill__date-btn<%= ' is-filled' if start_display %>"
+                    aria-label="Choose start date"
+                    aria-haspopup="dialog"
+                    aria-expanded="false"
+                    data-date-picker-target="display"
+                    data-placeholder="mm/dd/yyyy"
+                    data-action="click->date-picker#toggle">
+              <%= start_display || "mm/dd/yyyy" %>
+            </button>
+          </div>
+          <span class="browse-pill__date-sep" aria-hidden="true">–</span>
+          <%# To: nothing before today or before the From date. %>
+          <div class="browse-pill__date-wrap" data-controller="date-picker" data-date-picker-min-today-value="true"
+               data-date-picker-after-value="input[name='start_date']">
+            <%= form.label :end_date, "To", class: "sr-only" %>
+            <%= form.date_field :end_date, value: @filters[:end_date],
+                                           class: "sr-only",
+                                           tabindex: "-1",
+                                           data: { date_picker_target: "input" } %>
+            <button type="button"
+                    class="browse-pill__date-btn<%= ' is-filled' if end_display %>"
+                    aria-label="Choose end date"
+                    aria-haspopup="dialog"
+                    aria-expanded="false"
+                    data-date-picker-target="display"
+                    data-placeholder="mm/dd/yyyy"
+                    data-action="click->date-picker#toggle">
+              <%= end_display || "mm/dd/yyyy" %>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <span class="browse-pill__divider" aria-hidden="true"></span>
+
+      <div class="browse-pill__seg browse-pill__seg--price">
+        <%= form.label :max_price, "Max price", class: "browse-pill__label" %>
+        <div class="browse-pill__price-wrap">
+          <span class="browse-pill__currency" aria-hidden="true">$</span>
+          <%= form.number_field :max_price, value: @filters[:max_price], min: 0, step: "0.01",
+                                placeholder: "Any", class: "browse-pill__input browse-pill__input--price" %>
+        </div>
+      </div>
+
+      <div class="browse-pill__action">
+        <button type="submit" class="browse-pill__submit" aria-label="Search">
+          <%= lucide_icon("search", css_class: "browse-pill__submit-icon") %>
+          <span class="sr-only">Search</span>
+        </button>
+        <button type="submit" class="sr-only">Apply filters</button>
+      </div>
+    </div>
+
+    <% if @query.present? || @active_filters %>
+      <div class="browse-active-bar">
+        <% if @query.present? %>
+          <%= link_to "Clear", browse_path(@filters.compact_blank), class: "browse-reset-link",
+                      data: { turbo_frame: "browse_results", turbo_action: "advance" } %>
+        <% end %>
+        <% if @active_filters %>
+          <%= link_to "Clear filters", browse_path(q: @query.presence), class: "browse-reset-link",
+                      data: { turbo_frame: "browse_results", turbo_action: "advance" } %>
+        <% end %>
+      </div>
+    <% end %>
+  <% end %>
+
+  <%# Scrollable row of service category chips with Lucide icons %>
+  <nav class="browse-chips" aria-label="Filter by service type">
+    <% service_chips.each do |chip| %>
+      <% is_active = active_service == chip[:key] %>
+      <% chip_params = @filters.merge(q: @query.presence, service_type: chip[:key]).compact_blank %>
+      <%= link_to browse_path(chip_params),
+                  class: "browse-chip#{' is-active' if is_active}",
+                  aria: (is_active ? { current: "page" } : {}),
+                  data: { turbo_frame: "browse_results", turbo_action: "advance" } do %>
+        <%= lucide_icon(chip[:icon], css_class: "browse-chip__icon") %>
+        <span class="browse-chip__label"><%= chip[:label] %></span>
+      <% end %>
+    <% end %>
+  </nav>
+
+  <% if @posts.empty? %>
+    <div class="browse-empty">
+      <%= profile_empty_activity_illustration(css_class: "pf-empty__art") %>
+      <% if @active_filters %>
+        <h2 class="browse-empty__title">No matching requests</h2>
+        <p class="browse-empty__copy">No care requests match these filters</p>
+        <div class="browse-empty__actions">
+          <%= link_to "Clear filters", browse_path(q: @query.presence), class: "btn btn-outline-secondary",
+                      data: { turbo_frame: "browse_results", turbo_action: "advance" } %>
+        </div>
+      <% elsif @query.present? %>
+        <h2 class="browse-empty__title">No results found</h2>
+        <p class="browse-empty__copy">No care requests match <%= @query %></p>
+        <div class="browse-empty__actions">
+          <%= link_to "Clear", browse_path(@filters.compact_blank), class: "btn btn-outline-secondary",
+                      data: { turbo_frame: "browse_results", turbo_action: "advance" } %>
+        </div>
+      <% else %>
+        <h2 class="browse-empty__title">All quiet right now</h2>
+        <p class="browse-empty__copy">No open care requests at the moment.</p>
+      <% end %>
+    </div>
+  <% else %>
+    <div class="browse-grid">
+      <% @posts.each do |post| %>
+        <%= render "shared/post_card", post: post %>
+      <% end %>
+    </div>
+
+    <% if @next_page %>
+      <% next_params = @filters.merge(q: @query.presence, page: @next_page).compact_blank %>
+      <%= turbo_frame_tag "browse_page_#{@next_page}",
+                          src: browse_path(next_params),
+                          loading: :lazy,
+                          class: "browse-next-frame" do %>
+        <div class="browse-load-more">
+          <%= link_to "Load more requests", browse_path(next_params), class: "btn btn-sm btn-outline-secondary" %>
+        </div>
+      <% end %>
+    <% end %>
+  <% end %>
+</div>
+<% end %>
+</div>

@@ -1,0 +1,166 @@
+<%# Pet Owner profile panel for /profile: frameless Instagram stats + hairline rows %>
+<% needs_pet_for_post = @owner_pets_count.zero? %>
+<section class="dash-panel profile-card"
+         data-tabs-target="panel"
+         data-tab-panel="owner"
+         aria-labelledby="owner-panel-heading"<% if needs_pet_for_post %>
+         data-controller="modal"<% end %>>
+  <div class="dash-panel__head">
+    <div>
+      <h3 id="owner-panel-heading" class="dash-panel__title">Pet Owner</h3>
+      <p class="dash-panel__sub">Find trusted care for your pets.</p>
+    </div>
+
+    <div class="dash-panel__controls">
+      <% if needs_pet_for_post %>
+        <button type="button" class="btn btn-primary btn-sm" data-action="click->modal#open">Create care request</button>
+      <% else %>
+        <%= link_to "Create care request", new_post_path, class: "btn btn-primary btn-sm" %>
+      <% end %>
+
+      <div class="pf-menu" data-controller="dropdown">
+        <button type="button"
+                class="pf-menu__trigger"
+                aria-label="Owner profile options"
+                aria-haspopup="true"
+                aria-expanded="false"
+                data-dropdown-target="toggle"
+                data-action="click->dropdown#toggle">
+          <%= lucide_icon("more-horizontal", css_class: "ui-icon") %>
+        </button>
+        <div class="pf-menu__popover" role="menu" data-dropdown-target="menu">
+          <%= link_to "Manage pets", pets_path, class: "pf-menu__item", role: "menuitem" %>
+          <%= link_to "My care requests", posts_path, class: "pf-menu__item", role: "menuitem" %>
+          <div class="pf-menu__divider" role="separator"></div>
+          <%= link_to "Leave owner profile", leave_owner_profile_path, class: "pf-menu__item pf-menu__item--danger", role: "menuitem" %>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <%# Instagram-style unboxed large number stats row %>
+  <dl class="dash-stats" aria-label="Owner statistics">
+    <div class="dash-stat">
+      <dd class="dash-stat__value"><%= @owner_pets_count %></dd>
+      <dt class="dash-stat__label"><%= "Pet".pluralize(@owner_pets_count) %></dt>
+    </div>
+    <div class="dash-stat">
+      <dd class="dash-stat__value"><%= @owner_posts_count %></dd>
+      <dt class="dash-stat__label">Care <%= "request".pluralize(@owner_posts_count) %></dt>
+    </div>
+    <div class="dash-stat">
+      <dd class="dash-stat__value"><%= @owner_bookings_count %></dd>
+      <dt class="dash-stat__label"><%= "Booking".pluralize(@owner_bookings_count) %></dt>
+    </div>
+  </dl>
+
+  <% if @owner_pets_count.zero? %>
+    <div class="dash-empty">
+      <%= profile_empty_pets_illustration %>
+      <h4 class="dash-empty__title">Let's meet your pet</h4>
+      <p class="dash-empty__copy">Create a pet profile so sitters can get to know your companion.</p>
+      <%= link_to "Add your first pet", new_pet_path, class: "btn btn-primary btn-sm" %>
+    </div>
+  <% else %>
+    <div class="dash-group">
+      <div class="dash-group__head">
+        <h4 class="dash-group__title">Your pets</h4>
+        <div class="dash-group__links">
+          <%= link_to "Add pet", new_pet_path, class: "dash-link" %>
+          <%= link_to "View all", pets_path, class: "dash-link dash-link--muted" %>
+        </div>
+      </div>
+
+      <ul class="dash-list">
+        <% @owner_pets.first(4).each do |pet| %>
+          <li class="dash-list__item">
+            <%= link_to pet_path(pet), class: "dash-row" do %>
+              <% if pet_has_persisted_photo?(pet) %>
+                <%= image_tag pet.photo, alt: "", class: "dash-row__thumb", loading: "lazy" %>
+              <% else %>
+                <span class="dash-row__placeholder" aria-hidden="true">
+                  <%= lucide_icon("paw", css_class: "ui-icon ui-icon--sm") %>
+                </span>
+              <% end %>
+              <span class="dash-row__main">
+                <span class="dash-row__title"><%= pet.name %></span>
+                <span class="dash-row__meta"><%= [ pet.breed.presence || pet.species, (pet.age.present? ? pluralize(pet.age, "yr") : nil) ].compact.join(" · ") %></span>
+              </span>
+              <span class="dash-row__aside"><%= pluralize(pet.care_tasks.size, "task") %></span>
+              <%= lucide_icon("chevron-right", css_class: "dash-row__chevron") %>
+            <% end %>
+          </li>
+        <% end %>
+      </ul>
+    </div>
+
+    <div class="dash-group">
+      <div class="dash-group__head">
+        <h4 class="dash-group__title">Care requests</h4>
+        <% if @owner_posts.any? %>
+          <div class="dash-group__links">
+            <%= link_to "New post", new_post_path, class: "dash-link" %>
+            <%= link_to "View all", posts_path, class: "dash-link dash-link--muted" %>
+          </div>
+        <% end %>
+      </div>
+
+      <% if @owner_posts.any? %>
+        <ul class="dash-list">
+          <% @owner_posts.first(3).each do |post| %>
+            <% pill_cls = post.booked? ? "status-pill--booked" : (post.visibility == "private" ? "status-pill--settled" : "status-pill--open") %>
+            <li class="dash-list__item">
+              <%= link_to post_path(post), class: "dash-row" do %>
+                <% if (thumb = post.display_photo) %>
+                  <%= image_tag thumb, alt: "", class: "dash-row__thumb", loading: "lazy" %>
+                <% else %>
+                  <span class="dash-row__placeholder" aria-hidden="true">
+                    <%= lucide_icon(service_icon_name(post.service_type), css_class: "ui-icon ui-icon--sm") %>
+                  </span>
+                <% end %>
+                <span class="dash-row__main">
+                  <span class="dash-row__title"><%= post.title %></span>
+                  <span class="dash-row__meta">
+                    <%= [ post.service_type_name, post.date_range_text.presence, post.pets.map(&:name).to_sentence.presence ].compact.join(" · ") %>
+                  </span>
+                </span>
+                <span class="dash-row__end">
+                  <span class="status-pill <%= pill_cls %>"><%= post.booked? ? "Booked" : post.visibility_name %></span>
+                  <span class="dash-row__sub"><%= post.price_text.presence || "Open to offers" %></span>
+                </span>
+                <%= lucide_icon("chevron-right", css_class: "dash-row__chevron") %>
+              <% end %>
+            </li>
+          <% end %>
+        </ul>
+      <% else %>
+        <p class="text-muted">No care requests yet. Post dates and routines when you need a sitter.</p>
+      <% end %>
+    </div>
+  <% end %>
+
+  <% if needs_pet_for_post %>
+    <dialog class="pw-modal"
+            id="no-pet-modal"
+            aria-labelledby="no-pet-modal-title"
+            aria-describedby="no-pet-modal-desc"
+            data-modal-target="dialog"
+            data-action="click->modal#backdropClick">
+      <div class="pw-modal__panel">
+        <div class="pw-modal__head">
+          <h3 id="no-pet-modal-title" class="pw-modal__title">Oops, you don't have a pet yet</h3>
+          <button type="button" class="pw-modal__close" aria-label="Close" data-action="click->modal#close">
+            <%= lucide_icon("x", css_class: "ui-icon") %>
+          </button>
+        </div>
+        <p id="no-pet-modal-desc" class="pw-modal__body">
+          Add a pet to your profile before creating a care request so sitters know who they'll be caring for.
+        </p>
+        <div class="pw-modal__actions">
+          <button type="button" class="btn btn-outline-secondary btn-sm" data-action="click->modal#close">Dismiss</button>
+          <%= link_to "Add your first pet", new_pet_path, class: "btn btn-primary btn-sm" %>
+        </div>
+      </div>
+    </dialog>
+  <% end %>
+</section>

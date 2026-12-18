@@ -1,0 +1,130 @@
+image: "ruby:3.4.10"
+
+stages:
+  - lint
+  - test
+  - deploy
+  - verify
+
+# Cache installed gems across pipelines
+cache:
+  key:
+    files:
+      - Gemfile.lock
+  paths:
+    - vendor/ruby
+
+before_script:
+  - ruby -v
+  - apt-get update -qq && apt-get install -y -qq libpq-dev
+  - bundle config set --local deployment true
+  - bundle config set --local path './vendor/ruby'
+  - bundle install -j $(nproc)
+
+# Reusable template for jobs requiring PostgreSQL
+.rails-test-base:
+  services:
+    - postgres:16
+  variables:
+    POSTGRES_DB: project_template_test
+    POSTGRES_USER: postgres
+    POSTGRES_PASSWORD: password
+    POSTGRES_HOST_AUTH_METHOD: trust
+    DATABASE_URL: "postgresql://postgres:password@postgres:5432/project_template_test"
+    RAILS_ENV: test
+  before_script:
+    - ruby -v
+    - apt-get update -qq && apt-get install -y -qq libpq-dev
+    - bundle config set --local deployment true
+    - bundle config set --local path './vendor/ruby'
+    - bundle install -j $(nproc)
+    - bundle exec rails db:test:prepare
+
+# Base template with Chromium installed for JS tests.
+# Our runner is ARM64, and Google Chrome has no ARM64 Linux build, so use Debian's chromium.
+.chrome-test-base:
+  extends: .rails-test-base
+  variables:
+    CHROME_BIN: /usr/bin/chromium
+    CHROMEDRIVER_PATH: /usr/bin/chromedriver
+  before_script:
+    - ruby -v
+    - apt-get update -qq && apt-get install -y -qq libpq-dev chromium chromium-driver
+    - chromium --version
+    - bundle config set --local deployment true
+    - bundle config set --local path './vendor/ruby'
+    - bundle install -j $(nproc)
+    - bundle exec rails db:test:prepare
+
+# Fast linting without database overhead
+rubocop:
+  stage: lint
+  script:
+    - bundle exec rubocop
+
+# RSpec unit and request tests (excludes JS tests to stay fast)
+rspec:
+  stage: test
+  extends: .rails-test-base
+  script:
+    - bundle exec rspec --tag ~js
+
+# Cucumber feature / acceptance tests
+cucumber:
+  stage: test
+  extends: .rails-test-base
+  script:
+    - bundle exec cucumber --tags "not @javascript"
+
+# JavaScript/Chrome specs: always on main, manual on other branches.
+# REQUIRE_CHROME makes the specs fail instead of skip if Chrome can't start.
+js:system-specs:
+  stage: test
+  extends: .chrome-test-base
+  variables:
+    REQUIRE_CHROME: "1"
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $CI_PIPELINE_SOURCE == "push"
+    - if: $CI_PIPELINE_SOURCE == "push"
+      when: manual
+      allow_failure: true
+  script:
+    # Rerun only the examples that failed, once, to absorb browser timing flakes.
+    - bundle exec rspec --tag js || bundle exec rspec --tag js --only-failures
+    # Or for Cucumber: bundle exec cucumber --tags @javascript
+
+# Deploy to Heroku after a merge lands on main and lint/tests pass
+deploy:
+  stage: deploy
+  variables:
+    HEROKU_APP_NAME: pets-ward-team3
+    HEROKU_APP_URL: https://pets-ward-team3-ee3eddeaedf2.herokuapp.com
+    GIT_DEPTH: 0
+  before_script: []
+  cache: []
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $CI_PIPELINE_SOURCE == "push"
+  script:
+    - test -n "$HEROKU_API_KEY" || (echo "HEROKU_API_KEY CI/CD variable is not set" && exit 1)
+    - git push --force "https://heroku:${HEROKU_API_KEY}@git.heroku.com/${HEROKU_APP_NAME}.git" HEAD:refs/heads/main
+    - curl --fail --silent --show-error --retry 10 --retry-delay 10 --retry-all-errors --max-time 30 "${HEROKU_APP_URL}/up"
+  environment:
+    name: production
+    url: https://pets-ward-team3-ee3eddeaedf2.herokuapp.com
+
+# Performance benchmark against Heroku (Issue #32)
+# Confirms response times remain under the 500ms target on the live Heroku build.
+# allow_failure: true ensures slow network or temporary spikes warn instead of failing the pipeline.
+verify:heroku-performance:
+  stage: verify
+  variables:
+    HEROKU_APP_URL: https://pets-ward-team3-ee3eddeaedf2.herokuapp.com
+  before_script: []
+  cache: []
+  allow_failure: true
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $CI_PIPELINE_SOURCE == "push"
+    - if: $CI_PIPELINE_SOURCE == "push"
+      when: manual
+  script:
+    - ruby bin/check-heroku-perf

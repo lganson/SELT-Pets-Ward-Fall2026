@@ -1,0 +1,561 @@
+<%
+  owner_account = @post.pet_owner_profile&.account
+  booking = @post.shared? ? @post.booking : nil
+
+  # Collect post image + unique persisted pet photos for the uncropped photo row (max 3).
+  gallery_photos = []
+  if @post.image.attached? && @post.image.blob&.persisted?
+    gallery_photos << { photo: @post.image, alt: "Photo for #{@post.title}" }
+  end
+  @post.pets.each do |pet|
+    next unless pet_has_persisted_photo?(pet)
+    next if gallery_photos.any? { |g| g[:photo].blob_id == pet.photo.blob_id || g[:photo].blob.checksum == pet.photo.blob.checksum }
+
+    gallery_photos << { photo: pet.photo, alt: "Photo of #{pet.name}" }
+  end
+
+  status_pill_class =
+    if booking&.settled?
+      "status-pill--settled"
+    elsif @post.booked?
+      "status-pill--booked"
+    else
+      "status-pill--open"
+    end
+  status_label = booking&.settled? ? "Settled" : @post.booking_status
+
+  mobile_cta_label =
+    if @owns_post && @offers.present?
+      "View offers (#{@offers.size})"
+    elsif !@owns_post && current_account.caretaker_profile.present? && !@post.booked? && @my_offer.nil?
+      "Make an offer"
+    elsif booking&.involves?(current_account)
+      "View booking"
+    else
+      "Manage post"
+    end
+%>
+
+<div class="post-detail-shell" data-controller="confirm-modal">
+  <%# Top navigation bar + title + single meta line %>
+  <header class="post-detail-header">
+    <div class="post-detail-header__top">
+      <div class="post-detail-header__nav">
+        <% if @owns_post %>
+          <%= link_to "Back to My Posts", posts_path, class: "btn btn-sm btn-outline-secondary post-back-link" %>
+        <% else %>
+          <%= link_to "Back to Browse", browse_path, class: "btn btn-sm btn-outline-secondary post-back-link" %>
+        <% end %>
+      </div>
+
+      <div class="post-detail-header__status">
+        <span class="post-meta-tag"><%= @post.visibility_name %></span>
+        <% if @post.shared? %>
+          <span class="meta-dot" aria-hidden="true">·</span>
+          <%# Issue #31 %>
+          <span class="status-pill <%= status_pill_class %>">
+            <span class="sr-only">Status: </span><strong class="post-status-value<%= ' post-status-value--booked' if @post.booked? %>" id="post-status"><%= status_label %></strong>
+          </span>
+        <% end %>
+
+        <%# Owner-only overflow menu, the usual ⋯ for editing, visibility and delete. Items keep the btn %>
+        <%# class (they're still page actions) but render as menu rows. Without JS they're all in the page. %>
+        <% if @owns_post %>
+          <div class="pf-menu post-options" data-controller="dropdown">
+            <button type="button"
+                    class="pf-menu__trigger"
+                    aria-label="Post options"
+                    aria-haspopup="true"
+                    aria-expanded="false"
+                    data-dropdown-target="toggle"
+                    data-action="click->dropdown#toggle">
+              <%= lucide_icon("more-horizontal", css_class: "ui-icon") %>
+            </button>
+            <div class="pf-menu__popover" data-dropdown-target="menu">
+              <%= link_to edit_post_path(@post), class: "btn pf-menu__item" do %><%= lucide_icon("edit", css_class: "pf-menu__icon") %>Edit post<% end %>
+              <% if @post.friends_only? %>
+                <%= button_to post_path(@post), method: :patch, params: { post: { visibility: "public" } },
+                              class: "btn pf-menu__item" do %><%= lucide_icon("globe", css_class: "pf-menu__icon") %>Publish<% end %>
+              <% end %>
+              <% unless @post.friends_only? %>
+                <%= button_to post_path(@post), method: :patch, params: { post: { visibility: "friends_only" } },
+                              class: "btn pf-menu__item" do %><%= lucide_icon("users", css_class: "pf-menu__icon") %>Share with friends only<% end %>
+              <% end %>
+              <% if @post.shared? %>
+                <%= button_to post_path(@post), method: :patch, params: { post: { visibility: "private" } },
+                              class: "btn pf-menu__item" do %><%= lucide_icon("lock", css_class: "pf-menu__icon") %>Unpublish<% end %>
+              <% end %>
+              <div class="pf-menu__divider" role="separator"></div>
+              <% if @post.deletable? %>
+                <%= button_to post_path(@post), method: :delete,
+                              class: "btn pf-menu__item pf-menu__item--danger",
+                              form: { data: { turbo_confirm: @post.delete_confirmation } } do %><%= lucide_icon("trash", css_class: "pf-menu__icon") %>Delete post<% end %>
+              <% else %>
+                <p class="pf-menu__note">This post is booked, so it can't be deleted</p>
+              <% end %>
+            </div>
+          </div>
+        <% end %>
+      </div>
+    </div>
+
+    <h1 class="post-detail-header__title"><%= @post.title %></h1>
+
+    <div class="post-detail-header__meta">
+      <% if @post.service_type_name %>
+        <span class="post-detail-header__meta-item">
+          <%= lucide_icon(service_icon_name(@post.service_type), css_class: "ui-icon ui-icon--sm") %>
+          <%= @post.service_type_name %>
+        </span>
+      <% end %>
+      <% if @post.place_text %>
+        <span class="meta-dot" aria-hidden="true">·</span>
+        <span>Place: <%= @post.place_text %></span>
+      <% end %>
+      <% if @post.date_range_text %>
+        <span class="meta-dot" aria-hidden="true">·</span>
+        <span><%= @post.date_range_text %></span>
+      <% end %>
+      <% if @post.pets.any? %>
+        <span class="meta-dot" aria-hidden="true">·</span>
+        <span><strong>Pets:</strong> <%= @post.pets.map(&:name).to_sentence %></span>
+      <% end %>
+    </div>
+  </header>
+
+  <%# 2-Column Layout: frameless editorial details left, ONE sticky Airbnb reserve panel right %>
+  <div class="two-column-layout post-detail-grid">
+    <div class="post-detail-main">
+      <%# Uncropped photo row: every photo keeps its own aspect ratio; photo_frame_controller %>
+      <%# measures each one so the row shares one height and fills the column width. %>
+      <% if gallery_photos.any? %>
+        <% shown_photos = gallery_photos.first(3) %>
+        <div class="post-gallery"
+             data-controller="photo-frame"
+             style="--photo-count: <%= shown_photos.size %>; --ratio-sum: <%= (shown_photos.size * 4 / 3.0).round(4) %>;">
+          <% shown_photos.each do |item| %>
+            <div class="post-gallery__tile">
+              <%= image_tag item[:photo],
+                            alt: item[:alt],
+                            class: "post-gallery__img post-photo",
+                            data: { photo_frame_target: "image",
+                                    action: "load->photo-frame#measure error->photo-frame#measure" } %>
+            </div>
+          <% end %>
+        </div>
+      <% end %>
+
+      <%# Owner row %>
+      <% if owner_account %>
+        <section class="post-section post-host-row">
+          <%= link_to_avatar(owner_account, size: :lg, css_class: "host-avatar", img_class: "host-avatar__img") %>
+          <div class="post-host-row__copy">
+            <h2 class="post-host-row__title">
+              Care request by <%= link_to_profile(owner_account, owner_account.name) %>
+            </h2>
+            <p class="post-host-row__sub">
+              <%= pluralize(@post.pets.size, "pet") %>
+              <% if @post.duration_days %> · <%= pluralize(@post.duration_days, "day") %><% end %>
+              <% if @post.overnight_text %> · <%= @post.overnight_text %><% end %>
+            </p>
+          </div>
+        </section>
+      <% end %>
+
+      <%# Overnight instructions %>
+      <% if @post.overnight_text %>
+        <section class="post-section post-section--divided" id="overnight-care-section">
+          <h2 class="post-section-heading">
+            <%= lucide_icon("moon", css_class: "ui-icon post-section-heading__icon") %>
+            <span><%= @post.overnight_text %></span>
+          </h2>
+          <% if @post.overnight_instructions.present? %>
+            <div class="post-prose">
+              <%= simple_format(@post.overnight_instructions) %>
+            </div>
+          <% else %>
+            <p class="text-muted">Overnight stay requested.</p>
+          <% end %>
+        </section>
+      <% end %>
+
+      <%# Owner's instructions %>
+      <% if @post.instructions.present? %>
+        <section class="post-section post-section--divided">
+          <h2 class="post-section-heading">Instructions</h2>
+          <div class="post-prose">
+            <%= simple_format(@post.instructions) %>
+          </div>
+        </section>
+      <% end %>
+
+      <%# Pet care notes (frameless rows, no boxes) %>
+      <% if @post.pets.any? %>
+        <section class="post-section post-section--divided">
+          <h2 class="post-section-heading">Pet care notes</h2>
+          <div class="post-pet-rows">
+            <% @post.pets.each do |pet| %>
+              <div class="post-pet-row">
+                <% if pet_has_persisted_photo?(pet) %>
+                  <%= image_tag pet.photo, alt: "Photo of #{pet.name}", class: "post-pet-row__photo", loading: "lazy" %>
+                <% else %>
+                  <span class="post-pet-row__placeholder" aria-hidden="true">
+                    <%= lucide_icon("paw", css_class: "ui-icon") %>
+                  </span>
+                <% end %>
+                <div class="post-pet-row__body">
+                  <div class="post-pet-row__head">
+                    <strong><%= pet.name %></strong>
+                    <span class="post-pet-row__meta">
+                      <%= pet.species %><% if pet.breed.present? %> · <%= link_to pet.breed, pet_images_path(q: pet.breed) %><% end %><%= " · #{pluralize(pet.age, 'yr')}" if pet.age.present? %>
+                    </span>
+                  </div>
+                  <% if pet.care_notes.present? %>
+                    <div class="post-pet-row__notes">
+                      <%= simple_format(pet.care_notes) %>
+                    </div>
+                  <% else %>
+                    <p class="text-muted small mb-0">No extra care notes listed.</p>
+                  <% end %>
+                </div>
+              </div>
+            <% end %>
+          </div>
+        </section>
+      <% end %>
+
+      <%# Care Routine: clean list with icon per task + frequency/duration right-aligned, NOT cards %>
+      <section class="post-section post-section--divided care-tasks-panel care-tasks-section">
+        <h2 class="post-section-heading">Care Routine</h2>
+        <% post_care_tasks = @post_care_tasks || @post.care_tasks.includes(:pet).order(:created_at, :id) %>
+        <% if post_care_tasks.any? %>
+          <ul class="care-routine-list" id="post-care-tasks-list">
+            <% post_care_tasks.each do |task| %>
+              <li class="care-task-card care-routine-row">
+                <div class="care-routine-row__main">
+                  <span class="care-routine-row__icon" aria-hidden="true">
+                    <%= lucide_icon(care_task_icon_name(task.name), css_class: "ui-icon") %>
+                  </span>
+                  <div class="care-routine-row__copy">
+                    <div class="care-routine-row__title-line">
+                      <strong class="care-routine-row__name"><%= task.name %></strong>
+                      <% if task.pet.present? %>
+                        <span class="care-task-card__footer care-routine-row__pet-wrap">
+                          <span class="care-task-card__pet-badge care-routine-row__pet"><%= task.pet.name %></span>
+                        </span>
+                      <% end %>
+                      <span class="sr-only"><%= task.summary %></span>
+                    </div>
+                    <% if task.notes.present? %>
+                      <div class="care-routine-row__notes">
+                        <%= simple_format(task.notes) %>
+                      </div>
+                    <% end %>
+                  </div>
+                  <div class="care-routine-row__right">
+                    <span class="care-routine-row__freq"><%= pluralize(task.times_per_day, "time") %>/day</span>
+                    <% if task.duration.present? %>
+                      <span class="care-routine-row__dur"><%= task.duration %> min</span>
+                    <% end %>
+                    <% if @owns_post && task.pet.present? %>
+                      <%= link_to "Edit", edit_pet_care_task_path(task.pet, task, return_to: post_path(@post)), class: "care-routine-row__edit" %>
+                    <% end %>
+                  </div>
+                </div>
+
+                <%# Issue #40: booked sitter marks task done here %>
+                <% if @sitter_booking %>
+                  <div class="care-routine-row__executions">
+                    <%= render "task_executions/for_task", booking: @sitter_booking, task: task,
+                                                           executions: @todays_task_executions.fetch(task.id, []) %>
+                  </div>
+                <% end %>
+              </li>
+            <% end %>
+          </ul>
+        <% else %>
+          <p class="text-muted" id="no-care-tasks-msg">No care tasks added yet.</p>
+        <% end %>
+      </section>
+
+      <%# Issue #28: Daily Schedule Calendar placed right after Care Routine, above Comments %>
+      <section class="post-section post-section--divided">
+        <%= render "posts/daily_schedule", schedule: @schedule %>
+      </section>
+
+      <%# Issue #34 & #36: Comments: Instagram/Twitter style (avatar, name · time inline, no box per comment) %>
+      <section class="post-section post-section--divided" id="comments-section">
+        <div class="post-section-heading-row">
+          <h2 class="post-section-heading">Comments</h2>
+          <% if @post.comment_permission != "everyone" %>
+            <span class="post-meta-tag">Comments: <%= @post.comment_permission_name %></span>
+          <% end %>
+        </div>
+
+        <% comments = @comments || @post.comments.includes(account: { avatar_attachment: :blob }) %>
+        <% if comments.any? %>
+          <ul class="ig-comment-list" id="post-comments">
+            <% comments.each do |comment| %>
+              <li class="ig-comment" id="comment-<%= comment.id %>">
+                <%= link_to_avatar(comment.account, size: :sm, css_class: "comment-avatar ig-comment__avatar", img_class: "comment-avatar__img") %>
+                <div class="ig-comment__content">
+                  <div class="ig-comment__meta">
+                    <strong class="ig-comment__author"><%= link_to_profile(comment.account, comment.account.name) %></strong>
+                    <span class="meta-dot" aria-hidden="true">·</span>
+                    <span class="ig-comment__time"><%= comment.created_at.strftime("%b %-d, %Y %-l:%M %P") %></span>
+                  </div>
+                  <div class="ig-comment__body">
+                    <%= simple_format(comment.body, class: "comment-body") %>
+                  </div>
+                  <% if comment.editable_by?(current_account) || comment.deletable_by?(current_account) %>
+                    <div class="ig-comment__actions">
+                      <% if comment.editable_by?(current_account) %>
+                        <%= link_to "Edit", edit_post_comment_path(@post, comment), class: "ig-comment__action-link" %>
+                      <% end %>
+                      <% if comment.deletable_by?(current_account) %>
+                        <%= button_to "Delete", post_comment_path(@post, comment), method: :delete,
+                                      class: "ig-comment__action-link ig-comment__action-link--danger",
+                                      form: { class: "ig-comment__action-form", data: { turbo_confirm: "Delete this comment?" } } %>
+                      <% end %>
+                    </div>
+                  <% end %>
+                </div>
+              </li>
+            <% end %>
+          </ul>
+        <% else %>
+          <p class="text-muted" id="no-comments-msg">No comments yet.</p>
+        <% end %>
+
+        <% comment_policy = CommentPolicy.new(current_account, @post) %>
+        <% if comment_policy.create? %>
+          <div class="ig-composer">
+            <%= render_avatar(current_account, size: :sm, css_class: "ig-composer__avatar") %>
+            <%= form_with model: [ @post, Comment.new ], local: true, class: "ig-composer__form" do |f| %>
+              <%= f.label :body, "Comment", class: "sr-only" %>
+              <%= f.text_area :body, rows: 1, maxlength: 1000, class: "ig-composer__input",
+                                    placeholder: "Add a comment or ask a question..." %>
+              <%= f.submit "Comment", class: "btn btn-primary btn-sm ig-composer__btn" %>
+            <% end %>
+          </div>
+        <% else %>
+          <p class="text-muted" id="comment-restriction-msg"><%= comment_policy.restriction_message %></p>
+        <% end %>
+      </section>
+    </div>
+
+    <%# RIGHT COLUMN: ONE Sticky Raised White Panel (Airbnb Reserve Box) %>
+    <aside class="post-detail-rail" id="post-action-panel">
+      <div class="post-action-sheet">
+        <div class="post-action-sheet__price-row">
+          <p class="post-action-sheet__price"><%= @post.price_text.presence || "Open to offers" %></p>
+          <% if @post.shared? %>
+            <span class="status-pill <%= status_pill_class %>"><%= status_label %></span>
+          <% end %>
+        </div>
+
+        <%# Active Booking Panel (Owner & Booked Sitter only) %>
+        <% if booking&.involves?(current_account) %>
+          <div class="post-rail-block">
+            <% if booking.price_text %>
+              <p class="post-rail-booking-price" id="post-booking-price"><strong><%= booking.price_text %></strong></p>
+            <% end %>
+            <% if booking.settled? %>
+              <p id="post-booking-payment" class="text-muted small"><%= booking.settled_text %> · Reference <%= booking.payment_reference %></p>
+            <% end %>
+
+            <div class="post-rail-stack-actions">
+              <% if !booking.settled? && @owns_post && booking.settleable? %>
+                <%= button_to "Settle payment", booking_payment_path(booking), class: "btn btn-primary btn-block",
+                              form: { data: { turbo_confirm: "Settle the agreed price now? This is a simulated payment; no real money moves." } } %>
+              <% elsif !booking.settled? && @owns_post && booking.agreed_price_cents %>
+                <p class="text-muted small post-rail-note" id="post-booking-payment-note">You can settle from the stay's last day</p>
+              <% end %>
+              <%= link_to "View timeline", post_timeline_path(@post), class: "btn btn-outline-secondary btn-block", id: "view-timeline" %>
+            </div>
+          </div>
+
+          <% if booking.review %>
+            <div class="post-rail-block" id="post-booking-review">
+              <% booked_sitter_account = booking.offer.caretaker_profile.account %>
+              <%# Plain text: the sitter's name is already a profile link in the offer list above, and a %>
+              <%# second "Sam" link here made "click Sam" ambiguous (features/reviews.feature). %>
+              <h2 class="post-rail-heading">Review for <%= booked_sitter_account.first_name %></h2>
+              <p class="post-rail-stars">
+                <%= lucide_icon("star-filled", css_class: "post-rail-star-icon") %>
+                <strong><%= booking.review.stars_text %></strong>
+              </p>
+              <%= simple_format(booking.review.body) %>
+            </div>
+          <% elsif @owns_post && booking.settled? %>
+            <div class="post-rail-block" id="post-booking-review">
+              <% booked_sitter_account = booking.offer.caretaker_profile.account %>
+              <%# Plain text: the sitter's name is already a profile link in the offer list above, and a %>
+              <%# second "Sam" link here made "click Sam" ambiguous (features/reviews.feature). %>
+              <h2 class="post-rail-heading">Review <%= booked_sitter_account.first_name %></h2>
+              <%= form_with model: Review.new, url: booking_review_path(booking), local: true do |f| %>
+                <div class="form-group">
+                  <%= f.label :rating, "Rating", class: "form-label" %>
+                  <%= f.select :rating, 5.downto(1).map { |n| [ "#{n} #{"star".pluralize(n)}", n ] },
+                               { prompt: "Choose a rating" }, required: true, class: "form-control" %>
+                </div>
+                <div class="form-group">
+                  <%= f.label :body, "Review", class: "form-label" %>
+                  <%= f.text_area :body, rows: 3, maxlength: 1000, required: true, class: "form-control",
+                                         placeholder: "How did the booking go?" %>
+                </div>
+                <%= f.submit "Post review", class: "btn btn-primary btn-block" %>
+              <% end %>
+            </div>
+          <% elsif @owns_post %>
+            <p class="text-muted small post-rail-note" id="post-booking-review-note">You can review once payment is settled</p>
+          <% end %>
+        <% end %>
+
+        <%# Sitter offer form %>
+        <% if !@owns_post && current_account.caretaker_profile.present? %>
+          <div class="post-rail-block" id="offer-section">
+            <% if @my_offer %>
+              <p class="post-rail-status">Your offer is <%= @my_offer.status_name.downcase %>.</p>
+              <div class="post-rail-stack-actions">
+                <%= link_to "See My Offers", offers_path, class: "btn btn-sm btn-outline-secondary btn-block" %>
+                <% if @my_offer.withdrawable? %>
+                  <%= button_to "Withdraw", offer_path(@my_offer), method: :delete, params: { from: "post" },
+                                class: "btn btn-sm btn-outline-danger btn-block",
+                                form: { data: { turbo_confirm: "Withdraw this offer?" } } %>
+                <% end %>
+              </div>
+            <% elsif @post.booked? %>
+              <p class="text-muted small mb-0">This post is booked and isn't taking offers.</p>
+            <% else %>
+              <h2 class="post-rail-heading">Make an offer</h2>
+              <%= form_with model: [ @post, Offer.new(post: @post) ], local: true do |f| %>
+                <div class="form-group">
+                  <%= f.label :amount, "Your price", class: "form-label" %>
+                  <div class="currency-field">
+                    <span class="currency-field__prefix" aria-hidden="true">$</span>
+                    <%= f.number_field :amount, min: 0.01, step: 0.01, required: true,
+                                                placeholder: "For the whole stay", class: "form-control" %>
+                  </div>
+                </div>
+                <div class="form-group">
+                  <%= f.label :message, "Message", class: "form-label" %>
+                  <%= f.text_area :message, rows: 3, maxlength: 1000, class: "form-control",
+                                            placeholder: "Share your experience with these pets..." %>
+                </div>
+                <%= f.submit "Send offer", class: "btn btn-primary btn-block" %>
+              <% end %>
+            <% end %>
+          </div>
+        <% end %>
+
+        <%# Owner incoming offers: hairline-divided rows inside the single raised panel (no nested boxes) %>
+        <% if @owns_post && @offers.present? %>
+          <div class="post-rail-block" id="post-offers-section">
+            <h2 class="post-rail-heading">Offers (<%= @offers.size %>)</h2>
+            <ul class="post-offer-list" id="post-offers">
+              <% booked = @post.booked? %>
+              <% @offers.each do |offer| %>
+                <% sitter_account = offer.caretaker_profile.account %>
+                <% rating_text = offer.caretaker_profile.rating_text %>
+                <% offer_pill_class = case offer.status
+                                      when "accepted" then "status-pill--accepted"
+                                      when "declined", "withdrawn" then "status-pill--declined"
+                                      else "status-pill--pending"
+                                      end %>
+                <li class="post-offer-row">
+                  <div class="post-offer-row__head">
+                    <div class="post-offer-row__sitter">
+                      <%= link_to_avatar(sitter_account, size: :sm) %>
+                      <div class="post-offer-row__identity">
+                        <div class="post-offer-row__name-line">
+                          <strong><%= link_to sitter_account.first_name, public_profile_path(sitter_account) %></strong><% if rating_text %>, <span class="post-offer-row__rating"><%= lucide_icon("star-filled", css_class: "post-rail-star-icon") %><span><%= rating_text %></span></span><% end %>
+                        </div>
+                        <% if offer.caretaker_profile.business_name.present? %>
+                          <div class="text-muted small"><%= offer.caretaker_profile.business_name %></div>
+                        <% end %>
+                      </div>
+                    </div>
+                    <% if offer.amount_text %>
+                      <strong class="post-offer-row__amount"><%= offer.amount_text %></strong>
+                    <% end %>
+                  </div>
+
+                  <% if offer.message.present? %>
+                    <div class="post-offer-row__message" data-controller="read-more">
+                      <div class="read-more__content" data-read-more-target="content">
+                        <%= simple_format(offer.message) %>
+                      </div>
+                      <button type="button" class="read-more__toggle" hidden aria-expanded="false"
+                              data-read-more-target="toggle" data-action="read-more#toggle">See more</button>
+                    </div>
+                  <% end %>
+
+                  <%# Footer: Accept/Decline (when still open) on the left, the offer's status on the right. %>
+                  <div class="post-offer-row__foot">
+                  <% if offer.withdrawable? && !booked %>
+                    <div class="post-offer-row__actions">
+                      <%= button_to "Accept", offer_booking_path(offer), class: "btn btn-sm btn-primary",
+                                    form: {
+                                      data: {
+                                        action: "submit->confirm-modal#intercept",
+                                        confirm_title: "Accept #{sitter_account.first_name}'s offer?",
+                                        confirm_message: "Confirm booking for #{offer.amount_text || 'the agreed terms'}. Any other pending offers on this post will be declined.",
+                                        confirm_cta: "Accept offer"
+                                      }
+                                    } %>
+                      <%= button_to "Decline", offer_path(offer), method: :patch, params: { offer: { status: "declined" } },
+                                    class: "btn btn-sm btn-outline-secondary" %>
+                    </div>
+                  <% end %>
+                    <span class="status-pill <%= offer_pill_class %> post-offer-row__status"><%= offer.status_name %></span>
+                  </div>
+                </li>
+              <% end %>
+            </ul>
+          </div>
+        <% end %>
+
+        <%# A private post is a draft: publishing it is the owner's next step, so it stays a primary button. %>
+        <% if @owns_post && !@post.shared? %>
+          <div class="post-rail-block post-rail-block--draft">
+            <p class="post-rail-draft-note">Only you can see this post. Publish it so sitters can find it.</p>
+            <%= button_to "Publish", post_path(@post), method: :patch,
+                          params: { post: { visibility: "public" } },
+                          class: "btn btn-primary btn-block" %>
+          </div>
+        <% end %>
+      </div>
+    </aside>
+  </div>
+
+  <%# Mobile sticky bottom bar (visible <= 768px) %>
+  <div class="post-mobile-bar">
+    <div class="post-mobile-bar__price">
+      <strong><%= @post.price_text.presence || "Open to offers" %></strong>
+      <% if @post.date_range_text %>
+        <span><%= compact_date_range(@post) %></span>
+      <% end %>
+    </div>
+    <a href="#post-action-panel" class="btn btn-primary btn-sm"><%= mobile_cta_label %></a>
+  </div>
+
+  <%# Styled Stimulus confirmation modal for accepting an offer %>
+  <dialog class="pw-modal" data-confirm-modal-target="dialog" data-action="click->confirm-modal#backdropClick">
+    <div class="pw-modal__panel">
+      <div class="pw-modal__head">
+        <h3 class="pw-modal__title" data-confirm-modal-target="title">Accept offer?</h3>
+        <button type="button" class="pw-modal__close" aria-label="Close" data-action="click->confirm-modal#cancel">
+          <%= lucide_icon("x", css_class: "ui-icon") %>
+        </button>
+      </div>
+      <p class="pw-modal__body" data-confirm-modal-target="message">
+        Accept this offer? The other pending offers will be declined.
+      </p>
+      <div class="pw-modal__actions">
+        <button type="button" class="btn btn-outline-secondary btn-sm" data-action="click->confirm-modal#cancel">Cancel</button>
+        <button type="button" class="btn btn-primary btn-sm" data-confirm-modal-target="confirmBtn" data-action="click->confirm-modal#confirm">Accept offer</button>
+      </div>
+    </div>
+  </dialog>
+</div>

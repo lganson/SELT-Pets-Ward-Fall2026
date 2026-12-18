@@ -1,0 +1,494 @@
+/* ==========================================================================
+   05. Home / Landing Page — Editorial Hero, Bleed Illustration, Live Marketplace
+   ========================================================================== */
+
+.landing-page {
+  background-color: var(--bg-canvas);
+  color: var(--label-primary);
+  overflow-x: clip;
+}
+
+.landing-container {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 0 var(--space-3);
+}
+
+/* --- 1. Hero with right-bleed illustration --- */
+.landing-hero {
+  padding: var(--space-6) 0 var(--space-7, 56px);
+  overflow-x: clip;
+}
+
+.landing-hero__inner {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding-left: var(--space-3);
+  display: grid;
+  grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.25fr);
+  gap: var(--space-6);
+  align-items: center;
+}
+
+.landing-hero__copy {
+  padding-right: var(--space-2);
+}
+
+.landing-hero__title {
+  margin: 0 0 var(--space-3);
+  font-family: var(--font-display);
+  font-size: clamp(44px, 5vw, 66px);
+  font-weight: 600;
+  line-height: 1.04;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+  color: var(--label-primary);
+}
+
+.landing-hero__accent {
+  color: var(--brand-pine);
+}
+
+:root[data-theme="dark"] .landing-hero__accent {
+  color: var(--accent-primary);
+}
+
+.landing-hero__lead {
+  margin: 0 0 var(--space-4);
+  max-width: 31rem;
+  font-size: 18px;
+  line-height: 1.55;
+  color: var(--label-secondary);
+}
+
+.landing-hero__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.landing-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 0 24px;
+  border-radius: var(--radius-control);
+  font-size: 15px;
+  font-weight: 600;
+  text-decoration: none;
+  border: 1px solid transparent;
+  cursor: pointer;
+  transition:
+    background-color var(--dur-fast) var(--ease-apple),
+    border-color var(--dur-fast) var(--ease-apple),
+    color var(--dur-fast) var(--ease-apple),
+    transform var(--dur-fast) var(--ease-apple);
+}
+
+.landing-btn:hover {
+  text-decoration: none;
+}
+
+.landing-btn:hover .ui-icon--arrow {
+  transform: translateX(3px);
+}
+
+.landing-btn--primary {
+  background-color: var(--brand-pine);
+  color: #FFFFFF;
+}
+
+.landing-btn--primary:hover {
+  background-color: var(--brand-pine-hover);
+  color: #FFFFFF;
+}
+
+.landing-btn--secondary {
+  background-color: transparent;
+  border-color: var(--border-control);
+  color: var(--label-primary);
+}
+
+.landing-btn--secondary:hover {
+  background-color: var(--fill-subtle);
+  border-color: var(--border-control-strong);
+  color: var(--label-primary);
+}
+
+/* Bleed off the right edge of the viewport cleanly */
+.landing-hero__visual {
+  position: relative;
+  width: calc(100% + max(0px, (100vw - 1280px) / 2));
+  margin-right: calc(-1 * max(0px, (100vw - 1280px) / 2));
+}
+
+.landing-hero__image {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  display: block;
+  border-top-left-radius: 24px;
+  border-bottom-left-radius: 24px;
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+  box-shadow: var(--shadow-raised);
+}
+
+/* --- 2. Quiet One-Line 3-Step Strip (no boxes) --- */
+.landing-strip {
+  border-top: 1px solid var(--hairline);
+  border-bottom: 1px solid var(--hairline);
+  padding: 20px 0;
+}
+
+.landing-strip__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px 32px;
+}
+
+.landing-strip__item {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 10px;
+}
+
+.landing-strip__num {
+  font-family: var(--font-display);
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--brand-terracotta);
+  font-variant-numeric: tabular-nums;
+}
+
+.landing-strip__text {
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--label-primary);
+}
+
+/* --- 3. Marketplace Sections (Open requests & Top sitters) --- */
+.landing-section {
+  padding: var(--space-8) 0;
+}
+
+.landing-section--bordered {
+  border-top: 1px solid var(--hairline);
+}
+
+.landing-section__head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 16px;
+  margin-bottom: var(--space-4);
+}
+
+.landing-section__title {
+  margin: 0 0 6px;
+  font-family: var(--font-display);
+  font-size: var(--text-h1);
+  font-weight: 600;
+  line-height: var(--lh-h1);
+  letter-spacing: var(--ls-h1);
+  color: var(--label-primary);
+}
+
+.landing-section__sub {
+  margin: 0;
+  font-size: var(--text-body);
+  color: var(--label-secondary);
+}
+
+.landing-section__link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--accent-primary);
+  text-decoration: none;
+}
+
+.landing-section__link:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.landing-section__link:hover .ui-icon--arrow {
+  transform: translateX(3px);
+}
+
+/* --- 3b. Empty-DB Services Fallback (frameless hairline grid) --- */
+.landing-services {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+
+.landing-service-row {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px 0;
+  border-top: 1px solid var(--hairline);
+  text-decoration: none;
+  color: inherit;
+}
+
+.landing-service-row:hover {
+  text-decoration: none;
+}
+
+.landing-service-row:hover .landing-service-row__title {
+  color: var(--accent-primary);
+}
+
+.landing-service-row__icon {
+  color: var(--brand-pine);
+  display: inline-flex;
+}
+
+:root[data-theme="dark"] .landing-service-row__icon {
+  color: var(--accent-primary);
+}
+
+.landing-service-row__title {
+  margin: 0 0 4px;
+  font-family: var(--font-text);
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--label-primary);
+  transition: color var(--dur-fast) var(--ease-apple);
+}
+
+.landing-service-row__desc {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--label-secondary);
+}
+
+/* --- 4. Top Sitters (Frameless, avatar-first, hairline rows/grid) --- */
+.landing-sitters {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-4) var(--space-4);
+}
+
+.landing-sitter {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  padding: 16px 0;
+  border-bottom: 1px solid var(--hairline);
+  text-decoration: none;
+  color: inherit;
+  transition: opacity var(--dur-fast) var(--ease-apple);
+}
+
+.landing-sitter:hover {
+  text-decoration: none;
+}
+
+.landing-sitter:hover .landing-sitter__name {
+  color: var(--accent-primary);
+}
+
+.landing-sitter__info {
+  min-width: 0;
+  flex: 1;
+}
+
+.landing-sitter__top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
+.landing-sitter__name {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--label-primary);
+  transition: color var(--dur-fast) var(--ease-apple);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.landing-sitter__rating {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 14px;
+  color: var(--label-primary);
+  flex-shrink: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.landing-sitter__star {
+  width: 14px;
+  height: 14px;
+  color: var(--brand-honey);
+}
+
+.landing-sitter__reviews {
+  color: var(--label-secondary);
+}
+
+.landing-sitter__new {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--label-secondary);
+  flex-shrink: 0;
+}
+
+.landing-sitter__area {
+  margin: 0 0 4px;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 14px;
+  color: var(--label-secondary);
+}
+
+.landing-sitter__services {
+  margin: 0;
+  font-size: 14px;
+  color: var(--label-tertiary);
+  display: -webkit-box;
+  -webkit-line-clamp: 1;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+/* --- 5. Quiet Closing CTA --- */
+.landing-closing {
+  border-top: 1px solid var(--hairline);
+  padding: var(--space-6) 0;
+}
+
+.landing-closing__inner {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.landing-closing__title {
+  margin: 0 0 6px;
+  font-family: var(--font-display);
+  font-size: var(--text-h1);
+  font-weight: 600;
+  line-height: var(--lh-h1);
+  letter-spacing: var(--ls-h1);
+  color: var(--label-primary);
+}
+
+.landing-closing__sub {
+  margin: 0;
+  font-size: var(--text-body);
+  color: var(--label-secondary);
+}
+
+.landing-closing__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+/* --- Footer --- */
+.landing-footer {
+  border-top: 1px solid var(--hairline);
+  padding: var(--space-3) 0 var(--space-4);
+  background-color: var(--bg-canvas);
+}
+
+.landing-footer__inner {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+}
+
+.landing-footer__wordmark {
+  font-size: 20px;
+}
+
+.landing-footer__links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 24px;
+}
+
+.landing-footer__links a {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--label-secondary);
+}
+
+.landing-footer__links a:hover {
+  color: var(--label-primary);
+}
+
+/* --- Responsive --- */
+@media (max-width: 1024px) {
+  .landing-hero__inner {
+    grid-template-columns: 1fr;
+    padding-right: var(--space-3);
+    gap: var(--space-4);
+  }
+
+  .landing-hero__visual {
+    width: 100%;
+    margin-right: 0;
+  }
+
+  .landing-hero__image {
+    border-radius: var(--radius-photo);
+  }
+
+  .landing-sitters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .landing-services {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .landing-hero {
+    padding: var(--space-4) 0 var(--space-5);
+  }
+
+  .landing-hero__inner,
+  .landing-container {
+    padding-left: var(--space-2);
+    padding-right: var(--space-2);
+  }
+
+  .landing-section {
+    padding: var(--space-6) 0;
+  }
+
+  .landing-sitters,
+  .landing-services {
+    grid-template-columns: 1fr;
+    gap: 4px;
+  }
+}

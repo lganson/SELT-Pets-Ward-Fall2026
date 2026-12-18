@@ -1,0 +1,24 @@
+<%# Quiet hairline-separated invitation for single-role users (never uses .profile-card) %>
+<% if missing_role == :sitter %>
+  <aside class="dash-invite" aria-label="Activate sitter profile">
+    <div class="dash-invite__left">
+      <span class="dash-invite__icon" aria-hidden="true"><%= lucide_icon("heart", css_class: "ui-icon") %></span>
+      <div>
+        <h3 class="dash-invite__title">Offer pet care too</h3>
+        <p class="dash-invite__copy">Set up a sitter profile to browse local requests, send offers, and earn on your own schedule.</p>
+      </div>
+    </div>
+    <%= link_to "Set up a sitter profile", new_sitter_profile_path, class: "btn btn-outline-secondary btn-sm" %>
+  </aside>
+<% else %>
+  <aside class="dash-invite" aria-label="Activate owner profile">
+    <div class="dash-invite__left">
+      <span class="dash-invite__icon" aria-hidden="true"><%= lucide_icon("paw", css_class: "ui-icon") %></span>
+      <div>
+        <h3 class="dash-invite__title">Need care for your own pets?</h3>
+        <p class="dash-invite__copy">Add an owner profile to save pet routines, post care requests, and book trusted sitters.</p>
+      </div>
+    </div>
+    <%= link_to "Set up an owner profile", new_owner_profile_path, class: "btn btn-outline-secondary btn-sm" %>
+  </aside>
+<% end %>

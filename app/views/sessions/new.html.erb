@@ -1,0 +1,56 @@
+<% content_for(:title) { "Sign in | Petsward" } %>
+<% content_for(:head) do %>
+  <meta name="view-transition" content="same-origin">
+  <meta name="turbo-cache-control" content="no-cache">
+<% end %>
+
+<section class="auth-shell"
+         aria-labelledby="login-heading"
+         style="--auth-bg-image: url('<%= asset_path("auth-pets-bg.jpg") %>');">
+  <div class="auth-stack">
+    <div class="card auth-card auth-sheet">
+      <div class="auth-header">
+        <%= image_tag "petsward-icon.png", alt: "", class: "auth-logo-icon", aria: { hidden: true } %>
+        <h1 id="login-heading" class="auth-title">Sign in</h1>
+      </div>
+
+      <%= form_with url: login_path, method: :post, local: true, class: "auth-form" do |f| %>
+        <div class="auth-fields">
+          <div class="form-group">
+            <%= f.label :email, "Email", class: "form-label" %>
+            <%= f.email_field :email,
+                              required: true,
+                              autofocus: true,
+                              autocomplete: "email",
+                              placeholder: "name@example.com",
+                              class: "form-control" %>
+          </div>
+
+          <div class="form-group">
+            <%= f.label :password, "Password", class: "form-label" %>
+            <%= f.password_field :password,
+                                 required: true,
+                                 autocomplete: "current-password",
+                                 placeholder: "Enter your password",
+                                 class: "form-control" %>
+          </div>
+
+          <div class="auth-remember-row">
+            <div class="form-check">
+              <%= f.check_box :remember_me, { class: "form-check-input" }, "1", "0" %>
+              <%= f.label :remember_me, "Remember me", class: "form-check-label" %>
+            </div>
+          </div>
+
+          <div class="auth-cta-wrap">
+            <%= f.submit "Log in", class: "btn btn-primary btn-block auth-cta" %>
+          </div>
+        </div>
+      <% end %>
+    </div>
+
+    <p class="auth-footer">
+      Don't have an account? <%= link_to "Sign up", signup_path %>
+    </p>
+  </div>
+</section>

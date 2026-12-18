@@ -1,0 +1,424 @@
+<%# Issue #44: Full-height, viewport-locked Pet Tips AI chat workspace with full-height floating left rail,
+    continuous multi-turn scrollable conversation, smooth send-to-bubble animation, inline thinking,
+    blur-to-sharp streaming, and veterinary citations. %>
+<%
+  has_answer = @answer.present?
+  thinking_steps = has_answer ? chatbot_thinking_steps(@question) : chatbot_thinking_steps("")
+  sources = has_answer ? chatbot_sources_for(@question, @answer) : []
+  current_chat_payload = if has_answer
+                           {
+                             question: @question,
+                             answer: @answer.text,
+                             live: @answer.live?,
+                             steps: thinking_steps,
+                             sources: sources,
+                             visuals: @visuals || {}
+                           }
+                         end
+%>
+
+<div class="chat-page<%= ' chat-page--active' if has_answer %><%= ' chat-page--feed' if @active_tab == 'feed' %>"
+     data-controller="chatbot"
+     data-chatbot-account-id-value="<%= current_account.id %>"
+     data-chatbot-endpoint-value="<%= chatbot_path %>"
+     data-chatbot-new-tip-url-value="<%= new_pet_tip_path %>"
+     data-chatbot-tip-draft-url-value="<%= draft_pet_tips_path %>"
+     data-chatbot-chat-threads-url-value="<%= chat_threads_path %>"
+     data-chatbot-chat-threads-value="<%= current_account.chat_threads.recent_first.limit(50).to_json %>"
+     data-chatbot-pets-value="<%= (@chatbot_pets || []).to_json %>"
+     data-chatbot-current-chat-value="<%= current_chat_payload ? current_chat_payload.to_json : '' %>">
+  <div class="chat-workspace">
+    <%# Full-Height Floating Left Sidebar Panel (New chat and Recent chats) %>
+    <aside class="chat-rail" data-chatbot-target="rail" aria-label="Chat history">
+      <div class="chat-rail__top">
+        <%= link_to chatbot_path,
+                    class: "chat-rail__new",
+                    data: { action: "click->chatbot#newChat" } do %>
+          <%= lucide_icon("plus", css_class: "ui-icon ui-icon--sm") %>
+          <span>New chat</span>
+        <% end %>
+
+        <button type="button"
+                class="chat-rail__icon-btn"
+                aria-label="Toggle sidebar"
+                title="Toggle sidebar"
+                data-action="click->chatbot#toggleRail">
+          <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3" y="4" width="14" height="12" rx="2.5"/>
+            <line x1="8" y1="4" x2="8" y2="16"/>
+          </svg>
+        </button>
+      </div>
+
+      <div class="chat-rail__scroll">
+        <%# Previous Chats (persisted per account) %>
+        <section class="chat-rail__group" aria-labelledby="chat-recent-heading">
+          <h2 id="chat-recent-heading" class="chat-rail__heading">Recent</h2>
+          <ul class="chat-rail__list" data-chatbot-target="historyList"></ul>
+          <p class="chat-rail__empty" data-chatbot-target="historyEmpty">Your recent chats will appear here.</p>
+        </section>
+      </div>
+    </aside>
+
+    <%# Mobile slide-over backdrop %>
+    <div class="chat-rail-scrim" data-chatbot-target="scrim" data-action="click->chatbot#closeRail"></div>
+
+    <%# Main Viewport-Locked Chat Canvas (only .chat-messages scrolls) %>
+    <section class="chat-canvas" aria-label="Pet Tips">
+      <button type="button"
+              class="chat-rail-open-btn"
+              aria-label="Open sidebar"
+              title="Open sidebar"
+              data-chatbot-target="openRailBtn"
+              data-action="click->chatbot#toggleRail">
+        <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="3" y="4" width="14" height="12" rx="2.5"/>
+          <line x1="8" y1="4" x2="8" y2="16"/>
+        </svg>
+      </button>
+
+      <%# Soft centered ambient orange-to-lavender glow behind the workspace %>
+      <div class="chat-glow" aria-hidden="true"></div>
+
+      <%# Floating popup alert for upload validation errors (e.g. > 5 MB or unsupported type) %>
+      <div class="chat-toast"
+           role="alert"
+           aria-live="assertive"
+           data-chatbot-target="toast"
+           hidden>
+        <span class="chat-toast__icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" class="ui-icon ui-icon--sm">
+            <circle cx="12" cy="12" r="10"/>
+            <line x1="12" y1="8" x2="12" y2="12"/>
+            <line x1="12" y1="16" x2="12.01" y2="16"/>
+          </svg>
+        </span>
+        <div class="chat-toast__body">
+          <strong class="chat-toast__title" data-chatbot-target="toastTitle"></strong>
+          <p class="chat-toast__msg" data-chatbot-target="toastMessage"></p>
+        </div>
+        <button type="button"
+                class="chat-toast__close"
+                aria-label="Dismiss error"
+                data-action="click->chatbot#dismissToast">&times;</button>
+      </div>
+
+      <%# Top Chat / Feed Segmented Mode Toggle %>
+      <div class="chat-mode-bar">
+        <div class="chat-mode-tabs" role="tablist" aria-label="Pet Tips view">
+          <%# The bubble that slides to the selected tab (chatbot_controller.js moveModeIndicator). %>
+          <span class="chat-mode-tabs__indicator" aria-hidden="true" data-chatbot-target="modeIndicator"></span>
+          <button type="button"
+                  role="tab"
+                  class="chat-mode-tab"
+                  data-mode="chat"
+                  aria-selected="<%= @active_tab != 'feed' %>"
+                  data-chatbot-target="modeTab"
+                  data-action="click->chatbot#switchMode">Chat</button>
+          <button type="button"
+                  role="tab"
+                  class="chat-mode-tab"
+                  data-mode="feed"
+                  aria-selected="<%= @active_tab == 'feed' %>"
+                  data-chatbot-target="modeTab"
+                  data-action="click->chatbot#switchMode">Feed</button>
+        </div>
+      </div>
+
+      <div class="chat-stage-col" data-chatbot-target="chatPanel">
+        <header class="chat-head">
+          <div class="chat-head__title-row">
+            <div class="chat-welcome-art" aria-hidden="true">
+              <%= profile_empty_pets_illustration(css_class: "chat-welcome-art__svg") %>
+            </div>
+            <h1 class="chat-head__title">Pet Tips</h1>
+          </div>
+          <p class="chat-head__sub">Ask about food safety, breeds, behavior, or daily care routines.</p>
+        </header>
+
+        <%# Independently scrollable multi-turn conversation feed %>
+        <div class="chat-messages" data-chatbot-target="messages" aria-live="polite">
+          <div class="chat-messages__inner" data-chatbot-target="thread">
+            <% if has_answer %>
+              <div class="chat-turn-group">
+                <div class="chat-user-row">
+                  <div class="chat-user-pill"><%= @question %></div>
+                </div>
+
+                <div class="chat-reply" id="chatbot-answer">
+                  <h2 class="sr-only"><%= @question %></h2>
+
+                  <div class="chat-think" data-chatbot-target="thinkingBox">
+                    <button type="button"
+                            class="chat-think__line"
+                            aria-expanded="false"
+                            data-action="click->chatbot#toggleThinking">
+                      <span data-chatbot-target="thinkingSummary">Thought for 1s</span>
+                    </button>
+                    <ol class="chat-think__list">
+                      <% thinking_steps.each do |step| %>
+                        <li class="chat-think__step"
+                            data-chatbot-target="thinkingStep"
+                            data-step-label="<%= step %>"><%= step %></li>
+                      <% end %>
+                    </ol>
+                  </div>
+
+                  <% unless @answer.live? %>
+                    <p class="chat-muted-line" id="chatbot-saved-note">Live tips are unavailable right now, so here's a saved tip.</p>
+                  <% end %>
+
+                  <%# Exact SSR markup preserved for request specs; JS streams smoothly %>
+                  <div class="chat-prose" data-chatbot-target="sourceText">
+                    <%= simple_format(@answer.text) %>
+                  </div>
+                  <div class="chat-prose chat-prose--stream" data-chatbot-target="streamOutput" hidden></div>
+
+                  <div class="chat-meta" data-chatbot-target="postStream">
+                    <div class="chat-citations" aria-label="Sources">
+                      <% sources.each_with_index do |src, idx| %>
+                        <a href="<%= src[:url] %>"
+                           class="chat-citation"
+                           target="_blank"
+                           rel="noopener noreferrer">
+                          <span class="chat-citation__num"><%= idx + 1 %></span>
+                          <span><%= src[:title] %></span>
+                        </a>
+                      <% end %>
+                    </div>
+
+                    <div class="chat-reply-foot">
+                      <span class="chat-disclaimer">Tips aren't a substitute for a vet.</span>
+                      <%# Issue #45: start a shareable tip from this answer, edited before publishing. %>
+                      <%= button_to "Make this a pet tip post", new_pet_tip_path, method: :get,
+                                    params: { "pet_tip[title]" => @question, "pet_tip[body]" => @answer.text },
+                                    class: "chat-share-btn" %>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            <% end %>
+          </div>
+        </div>
+
+        <%# Pinned bottom composer dock (centered when empty, pinned at bottom when active) %>
+        <div class="chat-dock">
+          <%# Preset prompt pills positioned directly ABOVE the chat input; smoothly collapse once user types %>
+          <div class="chat-pills<%= ' is-hidden' if has_answer %>" data-chatbot-target="prompts" aria-label="Suggested prompts">
+            <div class="chat-pills__inner">
+              <% chatbot_starter_prompts.each do |item| %>
+                <button type="button"
+                        class="chat-pill"
+                        data-prompt="<%= item[:prompt] %>"
+                        data-action="click->chatbot#usePrompt">
+                  <span><%= item[:prompt] %></span>
+                </button>
+              <% end %>
+            </div>
+          </div>
+
+          <div class="chat-error"
+               id="chatbot-error"
+               role="alert"
+               data-chatbot-target="errorBanner"
+               <%= "hidden" unless @error.present? %>><%= @error %></div>
+
+          <%# Non-JS falls back to POST /chatbot HTML; JS intercepts submit for seamless continuous multi-turn fetch %>
+          <%= form_with url: chatbot_path, method: :post, local: true, multipart: true,
+                        data: { turbo: false, chatbot_target: "form", action: "submit->chatbot#onSubmit" },
+                        class: "chat-bar" do |f| %>
+            <input type="file"
+                   id="chatbot-file-input"
+                   name="attachments[]"
+                   multiple
+                   accept="image/jpeg,image/png,image/webp,image/gif,application/pdf,.txt,.csv,.md,.rtf"
+                   class="sr-only"
+                   data-chatbot-target="fileInput"
+                   data-action="change->chatbot#onFilesSelected">
+
+            <%# ChatGPT-style attach menu anchored to the composer bar %>
+            <div class="chat-attach-menu"
+                 role="menu"
+                 aria-label="Attach an image, file, or pet"
+                 data-chatbot-target="attachMenu"
+                 hidden>
+              <div class="chat-attach-menu__view" data-chatbot-target="attachMenuMain">
+                <button type="button"
+                        class="chat-attach-menu__item"
+                        role="menuitem"
+                        data-accept="image/jpeg,image/png,image/webp,image/gif,.jpg,.jpeg,.png,.webp,.gif"
+                        data-action="click->chatbot#pickFiles">
+                  <span class="chat-attach-menu__left">
+                    <span class="chat-attach-menu__icon chat-attach-menu__icon--photo" aria-hidden="true">
+                      <svg class="chat-attach-menu__svg" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <g transform="translate(-360 -99)" fill="currentColor" fill-rule="evenodd">
+                          <path d="M368,109 C366.896,109 366,108.104 366,107 C366,105.896 366.896,105 368,105 C369.104,105 370,105.896 370,107 C370,108.104 369.104,109 368,109 Z M368,103 C365.791,103 364,104.791 364,107 C364,109.209 365.791,111 368,111 C370.209,111 372,109.209 372,107 C372,104.791 370.209,103 368,103 Z M390,116.128 L384,110 L374.059,120.111 L370,116 L362,123.337 L362,103 C362,101.896 362.896,101 364,101 L388,101 C389.104,101 390,101.896 390,103 L390,116.128 Z M390,127 C390,128.104 389.104,129 388,129 L382.832,129 L375.464,121.535 L384,112.999 L390,118.999 L390,127 Z M364,129 C362.896,129 362,128.104 362,127 L362,126.061 L369.945,118.945 L380.001,129 L364,129 Z M388,99 L364,99 C361.791,99 360,100.791 360,103 L360,127 C360,129.209 361.791,131 364,131 L388,131 C390.209,131 392,129.209 392,127 L392,103 C392,100.791 390.209,99 388,99 Z"/>
+                        </g>
+                      </svg>
+                    </span>
+                    <span class="chat-attach-menu__label">Image</span>
+                  </span>
+                  <span class="chat-attach-menu__types">.jpg, .jpeg, .png, .webp, .gif</span>
+                </button>
+
+                <button type="button"
+                        class="chat-attach-menu__item"
+                        role="menuitem"
+                        data-accept="application/pdf,.pdf,.txt,.csv,.md,.rtf,text/plain,text/csv,text/markdown,text/rtf,application/rtf"
+                        data-action="click->chatbot#pickFiles">
+                  <span class="chat-attach-menu__left">
+                    <span class="chat-attach-menu__icon chat-attach-menu__icon--pdf" aria-hidden="true">
+                      <svg class="chat-attach-menu__svg" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <path fill-rule="evenodd" clip-rule="evenodd" d="M6 1C4.34315 1 3 2.34315 3 4V20C3 21.6569 4.34315 23 6 23H18C19.6569 23 21 21.6569 21 20V8.82843C21 8.03278 20.6839 7.26972 20.1213 6.70711L15.2929 1.87868C14.7303 1.31607 13.9672 1 13.1716 1H6ZM5 4C5 3.44772 5.44772 3 6 3H12V8C12 9.10457 12.8954 10 14 10H19V20C19 20.5523 18.5523 21 18 21H6C5.44772 21 5 20.5523 5 20V4ZM18.5858 8L14 3.41421V8H18.5858Z" fill="currentColor"/>
+                      </svg>
+                    </span>
+                    <span class="chat-attach-menu__label">File</span>
+                  </span>
+                  <span class="chat-attach-menu__types">.pdf, .txt, .csv, .md, .rtf</span>
+                </button>
+
+                <button type="button"
+                        class="chat-attach-menu__item"
+                        role="menuitem"
+                        data-action="click->chatbot#openPetPicker">
+                  <span class="chat-attach-menu__left">
+                    <span class="chat-attach-menu__icon chat-attach-menu__icon--pet" aria-hidden="true">
+                      <svg class="chat-attach-menu__svg" viewBox="0 -32 576 576" fill="currentColor" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M298.06,224,448,277.55V496a16,16,0,0,1-16,16H368a16,16,0,0,1-16-16V384H192V496a16,16,0,0,1-16,16H112a16,16,0,0,1-16-16V282.09C58.84,268.84,32,233.66,32,192a32,32,0,0,1,64,0,32.06,32.06,0,0,0,32,32ZM544,112v32a64,64,0,0,1-64,64H448v35.58L320,197.87V48c0-14.25,17.22-21.39,27.31-11.31L374.59,64h53.63c10.91,0,23.75,7.92,28.62,17.69L464,96h64A16,16,0,0,1,544,112Zm-112,0a16,16,0,1,0-16,16A16,16,0,0,0,432,112Z"/>
+                      </svg>
+                    </span>
+                    <span class="chat-attach-menu__label">Your pets</span>
+                  </span>
+                  <span class="chat-attach-menu__right">
+                    <span class="chat-attach-menu__types">
+                      <%= (@chatbot_pets || []).any? ? "#{@chatbot_pets.size} #{'pet'.pluralize(@chatbot_pets.size)}" : "No pets yet" %>
+                    </span>
+                    <%= lucide_icon("chevron-right", css_class: "ui-icon ui-icon--xs chat-attach-menu__chev") %>
+                  </span>
+                </button>
+              </div>
+
+              <div class="chat-pet-picker" data-chatbot-target="attachMenuPets" hidden>
+                <div class="chat-pet-picker__head">
+                  <button type="button"
+                          class="chat-pet-picker__back"
+                          data-action="click->chatbot#showAttachMenuMain">
+                    <%= lucide_icon("chevron-left", css_class: "ui-icon ui-icon--xs") %>
+                    <span>Your pets</span>
+                  </button>
+                  <button type="button"
+                          class="chat-pet-picker__done"
+                          data-action="click->chatbot#closeAttachMenu">Done</button>
+                </div>
+
+                <% if (@chatbot_pets || []).any? %>
+                  <div class="chat-pet-picker__list" data-chatbot-target="petPickerList"></div>
+                <% else %>
+                  <div class="chat-pet-picker__empty">
+                    <p>You haven't added any pets yet.</p>
+                    <%= link_to "Add a pet", new_pet_path, class: "chat-pet-picker__add-link" %>
+                  </div>
+                <% end %>
+              </div>
+            </div>
+
+            <%# Inline @petname autocomplete popover %>
+            <div class="chat-mention-menu"
+                 role="listbox"
+                 aria-label="Mention one of your pets"
+                 data-chatbot-target="mentionMenu"
+                 hidden></div>
+
+            <div class="chat-bar__shell"
+                 data-chatbot-target="composerShell"
+                 data-action="dragover->chatbot#onDragOver dragleave->chatbot#onDragLeave drop->chatbot#onDrop">
+              <div class="chat-bar__attachments"
+                   data-chatbot-target="attachmentPreview"
+                   aria-label="Attached files"
+                   hidden></div>
+
+              <div class="chat-bar__row">
+                <button type="button"
+                        class="chat-bar__attach-btn"
+                        aria-label="Attach photos or files"
+                        aria-haspopup="menu"
+                        aria-expanded="false"
+                        title="Attach photos or files"
+                        data-chatbot-target="attachButton"
+                        data-action="click->chatbot#toggleAttachMenu">
+                  <%= lucide_icon("plus", css_class: "chat-bar__attach-icon") %>
+                </button>
+
+                <%= f.label :question, "Your question", class: "sr-only" %>
+                <%# The mirror sits under the (transparent-text) textarea and repeats its text, so a tagged pet %>
+                <%# like @Luna can show in green; a textarea can't color part of its own text. %>
+                <div class="chat-input-field" data-chatbot-target="inputField">
+                  <div class="chat-input-field__mirror" aria-hidden="true" data-chatbot-target="inputMirror"></div>
+                  <%= f.text_area :question,
+                                  value: (has_answer ? nil : @question),
+                                  rows: 1,
+                                  maxlength: ChatbotsController::MAX_QUESTION_LENGTH,
+                                  placeholder: "Ask anything about pet care...",
+                                  class: "chat-bar__input",
+                                  data: { chatbot_target: "input", action: "input->chatbot#onInput keydown->chatbot#onKeydown paste->chatbot#onPaste scroll->chatbot#syncInputMirror" } %>
+                </div>
+
+                <button type="submit"
+                        class="chat-bar__send"
+                        aria-label="Ask"
+                        data-chatbot-target="submitButton"
+                        data-action="click->chatbot#handleActionButton">
+                  <span class="sr-only" data-chatbot-target="submitLabel">Ask</span>
+                  <svg class="chat-bar__icon chat-bar__icon--send" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M10 15V5"/>
+                    <path d="M5.5 9.5 10 5l4.5 4.5"/>
+                  </svg>
+                  <svg class="chat-bar__icon chat-bar__icon--stop" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                    <rect x="6" y="6" width="8" height="8" rx="2"/>
+                  </svg>
+                </button>
+              </div>
+            </div>
+          <% end %>
+        </div>
+      </div>
+
+      <%= render "chatbots/feed" %>
+    </section>
+  </div>
+  <%# Icons the chat history rows clone (chatbot_controller.js renderHistory). %>
+  <template data-chatbot-target="renameIcon">
+    <%= lucide_icon("edit", css_class: "chat-rail__row-icon") %>
+  </template>
+  <template data-chatbot-target="trashIcon">
+    <%# "Trash SVG Vector" from SVG Repo (https://www.svgrepo.com/). Collection: Dazzle Line Icons.
+        Author: Dazzle UI. License: CC Attribution License. See CREDITS.md.
+        Changes: stroke set to currentColor (shown red via CSS), fixed size removed. %>
+    <svg class="chat-rail__row-icon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <path d="M4 6H20M16 6L15.7294 5.18807C15.4671 4.40125 15.3359 4.00784 15.0927 3.71698C14.8779 3.46013 14.6021 3.26132 14.2905 3.13878C13.9376 3 13.523 3 12.6936 3H11.3064C10.477 3 10.0624 3 9.70951 3.13878C9.39792 3.26132 9.12208 3.46013 8.90729 3.71698C8.66405 4.00784 8.53292 4.40125 8.27064 5.18807L8 6M18 6V16.2C18 17.8802 18 18.7202 17.673 19.362C17.3854 19.9265 16.9265 20.3854 16.362 20.673C15.7202 21 14.8802 21 13.2 21H10.8C9.11984 21 8.27976 21 7.63803 20.673C7.07354 20.3854 6.6146 19.9265 6.32698 19.362C6 18.7202 6 17.8802 6 16.2V6M14 10V17M10 10V17" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+  </template>
+
+  <%# ChatGPT-style delete confirmation, centered over the page. %>
+  <dialog class="pw-modal chat-delete-dialog"
+          aria-labelledby="chat-delete-title"
+          aria-describedby="chat-delete-message"
+          data-chatbot-target="deleteDialog"
+          data-action="click->chatbot#deleteDialogBackdrop cancel->chatbot#cancelDeleteThread">
+    <div class="pw-modal__panel">
+      <div class="pw-modal__head">
+        <h3 id="chat-delete-title" class="pw-modal__title">Delete chat?</h3>
+        <button type="button" class="pw-modal__close" aria-label="Close" data-action="click->chatbot#cancelDeleteThread">
+          <%= lucide_icon("x", css_class: "ui-icon") %>
+        </button>
+      </div>
+      <p id="chat-delete-message" class="pw-modal__body">
+        This will permanently delete <strong data-chatbot-target="deleteDialogName"></strong>. This can't be undone.
+      </p>
+      <div class="pw-modal__actions">
+        <button type="button" class="btn btn-secondary btn-sm" data-action="click->chatbot#cancelDeleteThread">Cancel</button>
+        <button type="button" class="btn btn-sm chat-delete-dialog__confirm" data-action="click->chatbot#confirmDeleteThread">Delete chat</button>
+      </div>
+    </div>
+  </dialog>
+</div>

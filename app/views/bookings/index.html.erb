@@ -1,0 +1,111 @@
+<%# My Bookings: Split into Upcoming / Past with wide photo cards, live status lines, avatars, dark titles %>
+<%
+  tagged_bookings =
+    @owner_bookings.map { |b| { booking: b, role: :owner, dom_id: "booking_#{b.id}" } } +
+    @sitter_bookings.map { |b| { booking: b, role: :sitter, dom_id: "sitter_booking_#{b.id}" } }
+
+  upcoming_items = tagged_bookings.reject { |item| booking_is_past?(item[:booking]) }
+  past_items     = tagged_bookings.select { |item| booking_is_past?(item[:booking]) }
+%>
+<div class="hub-shell bookings-shell">
+  <header class="hub-head">
+    <div>
+      <h1 class="hub-head__title">My Bookings</h1>
+      <p class="hub-head__sub">Confirmed stays for your pets and care bookings you're sitting.</p>
+    </div>
+    <div>
+      <%= link_to "Browse requests", browse_path, class: "btn btn-outline-secondary btn-sm" %>
+    </div>
+  </header>
+
+  <% if tagged_bookings.empty? %>
+    <div class="hub-empty">
+      <%= profile_empty_bookings_illustration(css_class: "pf-empty__art") %>
+      <h2 class="hub-empty__title">You're all caught up</h2>
+      <p class="hub-empty__copy">You have no active bookings yet. Confirmed stays appear here once an offer is accepted.</p>
+      <div class="hub-empty__actions">
+        <%= link_to "Browse care requests", browse_path, class: "btn btn-primary" %>
+      </div>
+    </div>
+  <% else %>
+    <% [
+         ["Upcoming", upcoming_items, "No upcoming stays scheduled right now.", "Browse care requests", browse_path],
+         ["Past",     past_items,     "Completed stays and past bookings will appear here.", nil, nil]
+       ].each do |section_title, items, empty_copy, cta_label, cta_path| %>
+      <section class="bookings-section">
+        <div class="my-posts-group__head">
+          <h2 class="my-posts-group__title"><%= section_title %></h2>
+          <span class="my-posts-group__count"><%= items.size %></span>
+        </div>
+
+        <% if items.any? %>
+          <div class="bookings-cards">
+            <% items.each do |item| %>
+              <% booking = item[:booking] %>
+              <% post = booking.post %>
+              <% photo = post.display_photo %>
+              <% is_owner = item[:role] == :owner %>
+              <% counterparty = is_owner ? booking.offer.caretaker_profile.account : post.pet_owner_profile.account %>
+              <% role_label = is_owner ? "Sitter" : "Owner" %>
+              <% pill_class = booking.settled? ? "status-pill--settled" : "status-pill--booked" %>
+              <% pill_label = booking.settled? ? "Settled" : "Booked" %>
+
+              <article class="card post-card booking-wide-card" id="<%= item[:dom_id] %>">
+                <div class="booking-wide-card__media">
+                  <% if photo %>
+                    <%= image_tag photo, alt: "Photo for #{post.title}", class: "booking-wide-card__img", loading: "lazy" %>
+                  <% else %>
+                    <div class="booking-wide-card__placeholder" aria-hidden="true">
+                      <%= lucide_icon(service_icon_name(post.service_type), css_class: "ui-icon ui-icon--lg") %>
+                    </div>
+                  <% end %>
+                </div>
+
+                <div class="booking-wide-card__body">
+                  <div class="booking-wide-card__top">
+                    <span class="booking-wide-card__live"><%= booking_live_status_line(booking) %></span>
+                    <span class="status-pill <%= pill_class %>"><%= pill_label %></span>
+                  </div>
+
+                  <h3 class="booking-wide-card__title">
+                    <%= link_to post.title, post_path(post), class: "booking-wide-card__link" %>
+                  </h3>
+
+                  <p class="booking-wide-card__meta">
+                    <% if post.date_range_text.present? %>
+                      <span><%= post.date_range_text %></span>
+                    <% end %>
+                    <% if post.pets.any? %>
+                      <span class="meta-dot" aria-hidden="true">·</span>
+                      <span><%= post.pets.map(&:name).to_sentence %></span>
+                    <% end %>
+                    <% if booking.price_text.present? %>
+                      <span class="meta-dot" aria-hidden="true">·</span>
+                      <strong><%= booking.price_text %></strong>
+                    <% end %>
+                  </p>
+
+                  <div class="booking-wide-card__person">
+                    <%= link_to_avatar(counterparty, size: :sm) %>
+                    <span class="booking-wide-card__person-copy">
+                      <span class="text-muted"><%= role_label %>:</span>
+                      <strong><%= link_to_profile(counterparty, counterparty.name) %></strong>
+                    </span>
+                  </div>
+                </div>
+              </article>
+            <% end %>
+          </div>
+        <% else %>
+          <div class="bookings-section-empty">
+            <%= profile_empty_bookings_illustration(css_class: "bookings-section-empty__art") %>
+            <p class="text-muted"><%= empty_copy %></p>
+            <% if cta_label && cta_path %>
+              <%= link_to cta_label, cta_path, class: "btn btn-outline-secondary btn-sm" %>
+            <% end %>
+          </div>
+        <% end %>
+      </section>
+    <% end %>
+  <% end %>
+</div>

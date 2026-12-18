@@ -1,0 +1,50 @@
+<%# Shared care task form fields. Pass form builder `f`, plus optional `name_label`, `id_prefix`, `day_id_prefix`, `stimulus_targets`. %>
+<% name_label_text = local_assigns.fetch(:name_label, "Task") %>
+<% id_prefix = local_assigns[:id_prefix] %>
+<% day_prefix = local_assigns.fetch(:day_id_prefix, id_prefix.present? ? "#{id_prefix}_day" : "care_task_day") %>
+<% use_targets = local_assigns.fetch(:stimulus_targets, false) %>
+<%# Optional `form_id`: ties the inputs to a form elsewhere on the page (HTML form attribute), e.g. Edit Post (#99). %>
+<% form_id = local_assigns[:form_id] %>
+<% selected_days = Array(f.object&.days_of_week) %>
+
+<% build_opts = lambda do |suffix, target_name, extra = {}|
+     opts = { class: "form-control" }.merge(extra)
+     opts[:id] = "#{id_prefix}_#{suffix}" if id_prefix.present?
+     opts[:data] = { care_task_builder_target: target_name } if use_targets && target_name
+     opts[:form] = form_id if form_id.present?
+     opts
+   end %>
+
+<div class="form-group">
+  <%= f.label :name, name_label_text, { class: "form-label" }.merge(id_prefix.present? ? { for: "#{id_prefix}_name" } : {}) %>
+  <%= f.text_field :name, build_opts.call("name", "newNameInput", placeholder: "e.g. Feed, Walk, Medication") %>
+</div>
+
+<div class="form-group">
+  <%= f.label :times_per_day, "Times per day", { class: "form-label" }.merge(id_prefix.present? ? { for: "#{id_prefix}_times" } : {}) %>
+  <%= f.number_field :times_per_day, build_opts.call("times", "newTimesInput", min: 1) %>
+</div>
+
+<div class="form-group">
+  <label class="form-label">Days of the week <span class="text-muted small">(Optional - select days for weekly tasks, or leave blank for daily)</span></label>
+  <%= tag.div class: "day-picker-grid", data: (use_targets ? { care_task_builder_target: "daysContainer" } : {}) do %>
+    <% CareTask::VALID_DAYS.each do |day| %>
+      <label class="day-picker-option">
+        <%# tag.input keeps the attribute order check_box_tag gives (form goes last). %>
+        <%= tag.input type: "checkbox", name: "#{f.object_name}[days_of_week][]", id: "#{day_prefix}_#{day.downcase}",
+                      value: day, checked: selected_days.include?(day), form: form_id.presence %>
+        <%= day %>
+      </label>
+    <% end %>
+  <% end %>
+</div>
+
+<div class="form-group">
+  <%= f.label :duration, "Duration (minutes)", { class: "form-label" }.merge(id_prefix.present? ? { for: "#{id_prefix}_duration" } : {}) %>
+  <%= f.number_field :duration, build_opts.call("duration", "newDurationInput", placeholder: "Optional (minutes)", min: 1) %>
+</div>
+
+<div class="form-group">
+  <%= f.label :notes, "Notes", { class: "form-label" }.merge(id_prefix.present? ? { for: "#{id_prefix}_notes" } : {}) %>
+  <%= f.text_area :notes, build_opts.call("notes", "newNotesInput", rows: 2, placeholder: "Optional instructions (e.g. 1/2 cup kibble)") %>
+</div>

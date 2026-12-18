@@ -1,0 +1,128 @@
+<%# New draft post form with side-by-side Care Routine manager and card format. %>
+<div data-controller="care-task-builder" data-care-task-builder-scope-value="post">
+  <%= form_with model: @post, local: true do |f| %>
+    <div class="two-column-layout">
+      <div class="card">
+        <h2 class="card-title">New Post</h2>
+
+        <% if @post.errors.any? %>
+          <div id="error_explanation">
+            <ul>
+              <% @post.errors.full_messages.each do |message| %>
+                <li><%= message %></li>
+              <% end %>
+            </ul>
+          </div>
+        <% end %>
+
+        <%= render "posts/fields", f: f %>
+
+        <div class="form-group">
+          <%= f.submit "Create Post", class: "btn btn-primary btn-block" %>
+        </div>
+        <div class="auth-footer auth-footer--actions">
+          <%= link_to "Cancel and return to My Posts", posts_path, class: "btn btn-sm btn-outline-secondary", data: { turbo: false } %>
+        </div>
+      </div>
+
+      <div class="card care-tasks-panel care-tasks-section">
+        <h2>Care Routine</h2>
+        <p class="text-muted small">Select pets on the left, then attach saved routines or create recurring care tasks for this request.</p>
+
+        <% preserved_saved = @preserved_saved_tasks || [] %>
+        <% preserved_inline = @preserved_inline_tasks || [] %>
+        <% has_preserved_tasks = preserved_saved.any? || preserved_inline.any? %>
+        <% submitted_new_task = @submitted_new_care_task || CareTask.new %>
+
+        <div id="attached-care-tasks-container">
+          <%= tag.p "No care tasks added yet.",
+                    id: "no-care-tasks-msg",
+                    class: "text-muted",
+                    style: ("display: none;" if has_preserved_tasks),
+                    data: { care_task_builder_target: "emptyNotice" } %>
+          <ul class="care-task-list" id="care-tasks-list" data-care-task-builder-target="taskList">
+            <% preserved_saved.each do |task| %>
+              <%= render "care_tasks/card", task: task, show_pet: true, client_remove: true, data_attrs: { pet_id: task.pet_id } do %>
+                <%= hidden_field_tag "post[care_task_ids][]", task.id, id: nil %>
+              <% end %>
+            <% end %>
+            <% preserved_inline.each do |task| %>
+              <%= render "care_tasks/card", task: task, show_pet: true, client_remove: true, data_attrs: { pet_id: task.pet_id } do %>
+                <%= hidden_field_tag "post[new_care_tasks][][pet_id]", task.pet_id.to_s, id: nil %>
+                <%= hidden_field_tag "post[new_care_tasks][][name]", task.name, id: nil %>
+                <%= hidden_field_tag "post[new_care_tasks][][times_per_day]", task.times_per_day, id: nil %>
+                <%= hidden_field_tag "post[new_care_tasks][][duration]", task.duration, id: nil %>
+                <%= hidden_field_tag "post[new_care_tasks][][notes]", task.notes, id: nil %>
+                <% task.days_of_week.each do |day| %>
+                  <%= hidden_field_tag "post[new_care_tasks][][days_of_week][]", day, id: nil %>
+                <% end %>
+              <% end %>
+            <% end %>
+          </ul>
+        </div>
+
+        <% if @available_tasks.present? && @available_tasks.any? %>
+          <div class="subcard form-group" data-care-task-builder-target="savedTasksSection">
+            <label class="subcard-title" for="saved_care_task_id">Add Previously Saved Care Task</label>
+            <div class="inline-picker-row">
+              <select id="saved_care_task_id" name="saved_care_task_picker" class="form-control" data-care-task-builder-target="savedTaskSelect">
+                <option value="">-- Select a saved care task --</option>
+                <% @available_tasks.each do |task| %>
+                  <option value="<%= task.id %>" data-pet-id="<%= task.pet_id %>" data-summary="<%= task.summary %>" data-pet-name="<%= task.pet.name %>" data-notes="<%= task.notes %>">
+                    <%= task.display_with_details %>
+                  </option>
+                <% end %>
+              </select>
+              <button type="button" class="btn btn-secondary btn-sm" data-action="click->care-task-builder#addSavedTask">Add to Post</button>
+            </div>
+          </div>
+        <% end %>
+
+        <div class="subcard">
+          <h3 class="subcard-title">Create a New Care Task for a Pet</h3>
+          <%= f.fields_for :new_care_task, submitted_new_task do |cf| %>
+            <div class="form-group">
+              <label class="form-label" for="new_post_care_task_pet_id">Pet</label>
+              <div class="care-pet-chips" role="group" aria-label="Choose a pet for this care task" data-care-task-builder-target="petChips">
+                <% @pets.each do |pet| %>
+                  <button type="button"
+                          class="care-pet-chip"
+                          data-pet-id="<%= pet.id %>"
+                          data-care-task-builder-target="petChip"
+                          data-action="click->care-task-builder#pickTaskPet"
+                          aria-pressed="false">
+                    <% if pet_has_persisted_photo?(pet) %>
+                      <%= image_tag pet.photo, alt: "", class: "care-pet-chip__avatar", loading: "lazy" %>
+                    <% else %>
+                      <span class="care-pet-chip__icon" aria-hidden="true">
+                        <%= lucide_icon("paw", css_class: "ui-icon ui-icon--sm") %>
+                      </span>
+                    <% end %>
+                    <span class="care-pet-chip__name"><%= pet.name %></span>
+                    <span class="care-pet-chip__check" aria-hidden="true">
+                      <%= lucide_icon("check", css_class: "ui-icon ui-icon--sm") %>
+                    </span>
+                  </button>
+                <% end %>
+              </div>
+              <select id="new_post_care_task_pet_id" class="sr-only" name="post[new_care_task][pet_id]" data-care-task-builder-target="newPetSelect" data-action="change->care-task-builder#syncPetChips">
+                <% @pets.each do |pet| %>
+                  <option value="<%= pet.id %>" data-pet-id="<%= pet.id %>"<%= " selected" if submitted_new_task.pet_id.to_s == pet.id.to_s %>><%= pet.name %></option>
+                <% end %>
+              </select>
+            </div>
+
+            <%= render "care_tasks/fields",
+                       f: cf,
+                       name_label: "Task Name",
+                       id_prefix: "new_post_care_task",
+                       day_id_prefix: "new_post_care_task_day",
+                       stimulus_targets: true %>
+          <% end %>
+
+          <button type="button" class="btn btn-secondary btn-sm" data-action="click->care-task-builder#addNewTask">Add Care Task</button>
+        </div>
+      </div>
+    </div>
+  <% end %>
+</div>

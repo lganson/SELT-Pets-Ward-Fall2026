@@ -1,0 +1,125 @@
+<%# Edit/Manage post form with side-by-side Care Routine manager and reusable task cards. %>
+<%# Issue #99: the care task inputs and Add buttons belong to the post form (HTML form attribute), so the post's
+    unsaved changes are sent along when a care task is added. The Add buttons post to the care tasks URL
+    (formaction, and _method=post overrides the form's patch); Update Post still patches the post.
+    Each care task's Remove sends the form the same way, and Edit keeps the changes in the session first. %>
+<div class="two-column-layout"
+     data-controller="care-task-builder"
+     data-care-task-builder-scope-value="post"
+     data-care-task-builder-available-tasks-url-value="<%= available_care_tasks_post_path(@post) %>"
+     data-care-task-builder-add-url-value="<%= post_care_tasks_path(@post) %>">
+  <div class="card">
+    <h2 class="card-title">Edit Post</h2>
+
+    <% if @post.errors.any? %>
+      <div id="error_explanation">
+        <ul>
+          <% @post.errors.full_messages.each do |message| %>
+            <li><%= message %></li>
+          <% end %>
+        </ul>
+      </div>
+    <% end %>
+
+    <%# The Add buttons send this form to a different action, so it carries the session's CSRF token
+        (valid for any action) instead of a per-form token tied to PATCH /posts/:id. %>
+    <%= form_with model: @post, local: true, id: "edit-post-form", authenticity_token: form_authenticity_token,
+                  data: { action: "submit->care-task-builder#syncSelectedPetsToForm" } do |f| %>
+      <%= render "posts/fields", f: f %>
+
+      <div class="form-group">
+        <%= f.submit "Update Post", class: "btn btn-primary btn-block" %>
+      </div>
+      <div class="auth-footer auth-footer--actions">
+        <%= link_to "Cancel and return to post", post_path(@post), class: "btn btn-sm btn-outline-secondary" %>
+      </div>
+    <% end %>
+  </div>
+
+  <div class="card care-tasks-panel" id="post-care-tasks-card">
+    <h2>Post Care Routine</h2>
+    <p class="text-muted small">Manage the care tasks required during this booking.</p>
+
+    <% post_care_tasks = @post_care_tasks || @post.care_tasks.includes(:pet).order(:created_at, :id) %>
+    <% if post_care_tasks.any? %>
+      <ul class="care-task-list" id="post-care-tasks-list" data-care-task-builder-target="taskList">
+        <% post_care_tasks.each do |task| %>
+          <%= render "care_tasks/card",
+                     task: task,
+                     show_pet: true,
+                     edit_url: (task.pet.present? ? post_draft_path(@post, edit_task: task.id) : nil),
+                     remove_url: post_care_task_path(@post, task),
+                     form_id: "edit-post-form",
+                     data_attrs: { pet_id: task.pet_id, task_id: task.id } %>
+        <% end %>
+      </ul>
+    <% else %>
+      <p class="text-muted" id="no-care-tasks-msg" data-care-task-builder-target="emptyNotice">No care tasks added yet.</p>
+      <ul class="care-task-list" id="post-care-tasks-list" data-care-task-builder-target="taskList"></ul>
+    <% end %>
+
+    <div class="subcard saved-care-tasks-section" data-care-task-builder-target="savedTasksSection">
+      <h3 class="subcard-title">Add Previously Saved Care Task</h3>
+      <% if @available_tasks.present? && @available_tasks.any? %>
+        <div class="inline-picker-row">
+          <%= select_tag :care_task_id,
+                         options_for_select(@available_tasks.map { |t| [t.display_with_details, t.id, { "data-pet-id": t.pet_id }] }),
+                         prompt: "-- Select a saved care task --",
+                         class: "form-control",
+                         form: "edit-post-form",
+                         data: { "care-task-builder-target": "savedTaskSelect" } %>
+          <%= button_tag "Add to Post", type: "submit", form: "edit-post-form",
+                                        formaction: post_care_tasks_path(@post, add: "saved"),
+                                        name: "_method", value: "post",
+                                        class: "btn btn-secondary btn-sm", data: { turbo: false } %>
+        </div>
+      <% else %>
+        <p class="text-muted small">No other saved care tasks available to add. Create one below.</p>
+      <% end %>
+    </div>
+
+    <div class="subcard new-care-task-section">
+      <h3 class="subcard-title">Add New Care Task for a Pet</h3>
+      <% care_task_form = @care_task || CareTask.new %>
+      <% selected_pets = @post_pets.nil? ? @pets : @post_pets %>
+      <% pet_select_options = selected_pets.empty? ? { include_blank: "-- Select a pet above first --" } : {} %>
+      <%= fields :care_task, model: care_task_form do |f| %>
+        <div class="form-group">
+          <%= f.label :pet_id, "Pet", class: "form-label" %>
+          <div class="care-pet-chips" role="group" aria-label="Choose a pet for this care task" data-care-task-builder-target="petChips">
+            <% @pets.each do |pet| %>
+              <button type="button"
+                      class="care-pet-chip"
+                      data-pet-id="<%= pet.id %>"
+                      data-care-task-builder-target="petChip"
+                      data-action="click->care-task-builder#pickTaskPet"
+                      aria-pressed="false">
+                <% if pet_has_persisted_photo?(pet) %>
+                  <%= image_tag pet.photo, alt: "", class: "care-pet-chip__avatar", loading: "lazy" %>
+                <% else %>
+                  <span class="care-pet-chip__icon" aria-hidden="true">
+                    <%= lucide_icon("paw", css_class: "ui-icon ui-icon--sm") %>
+                  </span>
+                <% end %>
+                <span class="care-pet-chip__name"><%= pet.name %></span>
+                <span class="care-pet-chip__check" aria-hidden="true">
+                  <%= lucide_icon("check", css_class: "ui-icon ui-icon--sm") %>
+                </span>
+              </button>
+            <% end %>
+          </div>
+          <%= f.collection_select :pet_id, selected_pets, :id, :name, pet_select_options, class: "sr-only", form: "edit-post-form", data: { "care-task-builder-target": "newPetSelect", action: "change->care-task-builder#syncPetChips" } %>
+        </div>
+
+        <%= render "care_tasks/fields", f: f, name_label: "Task Name", day_id_prefix: "post_edit_care_task_day", form_id: "edit-post-form" %>
+
+        <div class="form-group">
+          <%= button_tag "Add Care Task", type: "submit", form: "edit-post-form",
+                                          formaction: post_care_tasks_path(@post, add: "new"),
+                                          name: "_method", value: "post",
+                                          class: "btn btn-primary btn-sm", data: { turbo: false } %>
+        </div>
+      <% end %>
+    </div>
+  </div>
+</div>

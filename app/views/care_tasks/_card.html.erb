@@ -1,0 +1,50 @@
+<%# Reusable care task card partial. Pass locals: task, show_pet (bool), compact (bool), edit_url, remove_url, remove_form_options, client_remove (bool), pet_badge_name, data_attrs. %>
+<% badge_name = local_assigns[:pet_badge_name].presence || task.pet&.name.presence %>
+<% show_pet_badge = local_assigns.fetch(:show_pet, true) && badge_name.present? %>
+<% has_actions = local_assigns[:edit_url].present? || local_assigns[:remove_url].present? || local_assigns[:client_remove] %>
+
+<%= tag.li class: "care-task-card#{' care-task-card--compact' if local_assigns[:compact]}",
+           data: local_assigns.fetch(:data_attrs, {}) do %>
+  <div class="care-task-card__header">
+    <strong class="care-task-card__title"><%= task.summary %></strong>
+  </div>
+
+  <% if task.notes.present? %>
+    <div class="care-task-card__notes">
+      <%= simple_format(task.notes) %>
+    </div>
+  <% end %>
+
+  <%= yield if block_given? %>
+
+  <% if has_actions || show_pet_badge %>
+    <div class="care-task-card__footer">
+      <% if has_actions %>
+        <div class="care-task-card__actions">
+          <%# With form_id, Edit and Remove submit that form (e.g. Edit Post) to their URL, so its unsaved
+              changes go along (issue #99). %>
+          <% form_id = local_assigns[:form_id] %>
+          <% if local_assigns[:edit_url].present? && form_id %>
+            <%= button_tag "Edit", type: "submit", form: form_id, formaction: edit_url, name: "_method", value: "post",
+                                   class: "btn btn-sm btn-outline-secondary", data: { turbo: false } %>
+          <% elsif local_assigns[:edit_url].present? %>
+            <%= link_to "Edit", edit_url, class: "btn btn-sm btn-outline-secondary" %>
+          <% end %>
+          <% if local_assigns[:remove_url].present? && form_id %>
+            <%= button_tag "Remove", type: "submit", form: form_id, formaction: remove_url, name: "_method", value: "delete",
+                                     class: "btn btn-sm btn-outline-danger", data: { turbo: false } %>
+          <% elsif local_assigns[:remove_url].present? %>
+            <%= button_to "Remove", remove_url, method: :delete,
+                          class: "btn btn-sm btn-outline-danger",
+                          form: local_assigns.fetch(:remove_form_options, {}) %>
+          <% elsif local_assigns[:client_remove] %>
+            <button type="button" class="btn btn-sm btn-outline-danger" data-action="click->care-task-builder#removeTask">Remove</button>
+          <% end %>
+        </div>
+      <% end %>
+      <% if show_pet_badge %>
+        <span class="care-task-card__pet-badge"><%= badge_name %></span>
+      <% end %>
+    </div>
+  <% end %>
+<% end %>

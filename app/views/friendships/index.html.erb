@@ -1,0 +1,140 @@
+<%# Issue #33: my friends, requests waiting for my answer, and requests I sent. %>
+<div class="hub-shell">
+  <header class="hub-head">
+    <div>
+      <h1 class="hub-head__title">Friends</h1>
+      <p class="hub-head__sub">Your trust circle for friends-only care requests and direct contact sharing.</p>
+    </div>
+    <% if @friends.any? %>
+      <span class="browse-head__count"><%= pluralize(@friends.size, "friend") %></span>
+    <% end %>
+  </header>
+
+  <div class="hub-stack">
+    <section class="hub-surface" aria-labelledby="friends-list-heading">
+      <div class="pf-group__head hub-surface__head">
+        <h2 id="friends-list-heading" class="pf-section__title hub-surface__title">My friends</h2>
+      </div>
+
+      <% if @friends.any? %>
+        <ul class="pf-list" id="friends-list">
+          <% @friends.each do |friend| %>
+            <% friendship = current_account.friendship_with(friend) %>
+            <li class="pf-list__item hub-person-row">
+              <div class="hub-person-row__left">
+                <%= link_to public_profile_path(friend), class: "user-avatar-link", aria: { label: "View #{friend.name}'s profile" } do %>
+                  <div class="hub-person-avatar" aria-hidden="true">
+                    <% if account_has_persisted_avatar?(friend) %>
+                      <%= image_tag friend.avatar, alt: "", class: "pf-avatar__img" %>
+                    <% else %>
+                      <span><%= account_initials(friend) %></span>
+                    <% end %>
+                  </div>
+                <% end %>
+                <div class="hub-person-row__info">
+                  <%= link_to friend.name, public_profile_path(friend), class: "hub-person-row__name" %>
+                  <span class="hub-person-row__sub">Friends</span>
+                </div>
+              </div>
+              <div class="hub-action-row__buttons">
+                <%= link_to "View profile", public_profile_path(friend), class: "pf-btn pf-btn--secondary pf-btn--sm" %>
+                <%= button_to "Remove", friendship_path(friendship), method: :delete,
+                              class: "pf-btn pf-btn--danger-ghost pf-btn--sm",
+                              form: { data: { turbo_confirm: "Remove #{friend.name} as a friend?" } } %>
+              </div>
+            </li>
+          <% end %>
+        </ul>
+      <% else %>
+        <div id="friends-list" class="pf-bookings-empty">
+          <%= profile_empty_friends_illustration %>
+          <div class="pf-bookings-empty__text">
+            <h3 class="pf-empty__title">No friends yet</h3>
+            <p class="pf-empty__copy">No friends yet. Open someone's profile and click "Add friend".</p>
+          </div>
+        </div>
+      <% end %>
+    </section>
+
+    <div class="pf-grid">
+      <section class="hub-surface" aria-labelledby="friend-requests-heading">
+        <div class="pf-group__head hub-surface__head">
+          <h2 id="friend-requests-heading" class="pf-section__title hub-surface__title">Friend requests</h2>
+        </div>
+
+        <% if @received_requests.any? %>
+          <ul class="pf-list" id="friend-requests">
+            <% @received_requests.each do |request| %>
+              <li class="pf-list__item hub-person-row">
+                <div class="hub-person-row__left">
+                  <%= link_to public_profile_path(request.requester), class: "user-avatar-link", aria: { label: "View #{request.requester.name}'s profile" } do %>
+                    <div class="hub-person-avatar" aria-hidden="true">
+                      <% if account_has_persisted_avatar?(request.requester) %>
+                        <%= image_tag request.requester.avatar, alt: "", class: "pf-avatar__img" %>
+                      <% else %>
+                        <span><%= account_initials(request.requester) %></span>
+                      <% end %>
+                    </div>
+                  <% end %>
+                  <div class="hub-person-row__info">
+                    <%= link_to request.requester.name, public_profile_path(request.requester), class: "hub-person-row__name" %>
+                    <span class="hub-person-row__sub">Wants to connect</span>
+                  </div>
+                </div>
+                <div class="hub-action-row__buttons">
+                  <%= button_to "Accept", friendship_path(request), method: :patch, class: "pf-btn pf-btn--primary pf-btn--sm" %>
+                  <%= button_to "Decline", friendship_path(request), method: :delete, class: "pf-btn pf-btn--danger-ghost pf-btn--sm" %>
+                </div>
+              </li>
+            <% end %>
+          </ul>
+        <% else %>
+          <div id="friend-requests" class="pf-bookings-empty">
+            <div class="pf-bookings-empty__text">
+              <p class="pf-empty__copy">No friend requests.</p>
+            </div>
+          </div>
+        <% end %>
+      </section>
+
+      <section class="hub-surface" aria-labelledby="sent-requests-heading">
+        <div class="pf-group__head hub-surface__head">
+          <h2 id="sent-requests-heading" class="pf-section__title hub-surface__title">Sent requests</h2>
+        </div>
+
+        <% if @sent_requests.any? %>
+          <ul class="pf-list" id="sent-requests">
+            <% @sent_requests.each do |request| %>
+              <li class="pf-list__item hub-person-row">
+                <div class="hub-person-row__left">
+                  <%= link_to public_profile_path(request.addressee), class: "user-avatar-link", aria: { label: "View #{request.addressee.name}'s profile" } do %>
+                    <div class="hub-person-avatar" aria-hidden="true">
+                      <% if account_has_persisted_avatar?(request.addressee) %>
+                        <%= image_tag request.addressee.avatar, alt: "", class: "pf-avatar__img" %>
+                      <% else %>
+                        <span><%= account_initials(request.addressee) %></span>
+                      <% end %>
+                    </div>
+                  <% end %>
+                  <div class="hub-person-row__info">
+                    <%= link_to request.addressee.name, public_profile_path(request.addressee), class: "hub-person-row__name" %>
+                    <span class="hub-person-row__sub">Request sent</span>
+                  </div>
+                </div>
+                <div class="hub-action-row__buttons">
+                  <%= button_to "Cancel request", friendship_path(request), method: :delete, class: "pf-btn pf-btn--secondary pf-btn--sm" %>
+                </div>
+              </li>
+            <% end %>
+          </ul>
+        <% else %>
+          <div id="sent-requests" class="pf-bookings-empty">
+            <div class="pf-bookings-empty__text">
+              <p class="pf-empty__copy">No sent requests.</p>
+            </div>
+          </div>
+        <% end %>
+      </section>
+    </div>
+  </div>
+</div>

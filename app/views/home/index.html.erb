@@ -1,0 +1,210 @@
+<% content_for(:title) { "Petsward | Trusted pet sitters and daily care tracking" } %>
+<% featured_posts = home_featured_posts(limit: 4) %>
+<% top_sitters = home_top_sitters(limit: 6) %>
+
+<div class="landing-page" data-controller="landing">
+  <%# 1. Editorial Hero: bigger headline and large sunlit illustration bleeding off the right edge %>
+  <section class="landing-hero" aria-labelledby="landing-hero-title">
+    <div class="landing-hero__inner">
+      <div class="landing-hero__copy">
+        <h1 id="landing-hero-title" class="landing-hero__title">
+          Trusted sitters for the pets you <span class="landing-hero__accent">love most</span>
+        </h1>
+        <p class="landing-hero__lead">
+          Post your pets and care dates, compare offers from neighbors and friends, and follow every walk, meal, and check-in live.
+        </p>
+
+        <div class="landing-hero__actions">
+          <% if respond_to?(:logged_in?) && logged_in? %>
+            <%= link_to browse_path, class: "landing-btn landing-btn--primary" do %>
+              <span>Browse open requests</span>
+              <%= lucide_icon("arrow-right", css_class: "ui-icon ui-icon--arrow") %>
+            <% end %>
+            <%= link_to "Post a request", new_post_path, class: "landing-btn landing-btn--secondary" if current_account.pet_owner_profile.present? %>
+            <%= link_to "My account", account_path, class: "landing-btn landing-btn--secondary" unless current_account.pet_owner_profile.present? %>
+          <% else %>
+            <%= link_to signup_path, class: "landing-btn landing-btn--primary" do %>
+              <span>Create free account</span>
+              <%= lucide_icon("arrow-right", css_class: "ui-icon ui-icon--arrow") %>
+            <% end %>
+            <%= link_to "Browse open requests", browse_path, class: "landing-btn landing-btn--secondary" %>
+          <% end %>
+        </div>
+      </div>
+
+      <div class="landing-hero__visual">
+        <%= image_tag "home-hero-pets.jpg",
+                      alt: "A pet sitter on a sunlit living room rug with a golden retriever, a spotted dog with a leash, and a ginger tabby cat on a deep green armchair",
+                      width: 1200,
+                      height: 900,
+                      fetchpriority: "high",
+                      class: "landing-hero__image" %>
+      </div>
+    </div>
+  </section>
+
+  <%# 2. Quiet One-Line 3-Step Strip (no boxes, hairline separated) %>
+  <section class="landing-strip" aria-label="How Petsward works">
+    <div class="landing-container">
+      <ol class="landing-strip__list">
+        <li class="landing-strip__item">
+          <span class="landing-strip__num">01</span>
+          <span class="landing-strip__text">Set up your pet's daily routine</span>
+        </li>
+        <li class="landing-strip__item">
+          <span class="landing-strip__num">02</span>
+          <span class="landing-strip__text">Post dates and pick a trusted sitter</span>
+        </li>
+        <li class="landing-strip__item">
+          <span class="landing-strip__num">03</span>
+          <span class="landing-strip__text">Follow every visit and leave a review</span>
+        </li>
+      </ol>
+    </div>
+  </section>
+
+  <%# 3. Real Content from DB: Open requests near you (4 Browse-style photo cards), or non-fake Services fallback when DB is empty %>
+  <% if featured_posts.any? %>
+    <section class="landing-section" aria-labelledby="home-requests-title">
+      <div class="landing-container">
+        <div class="landing-section__head">
+          <div>
+            <h2 id="home-requests-title" class="landing-section__title">Open requests near you</h2>
+            <p class="landing-section__sub">Neighbors looking for walks, drop-ins, and overnight stays.</p>
+          </div>
+          <%= link_to browse_path, class: "landing-section__link" do %>
+            <span>Explore all requests</span>
+            <%= lucide_icon("arrow-right", css_class: "ui-icon ui-icon--sm ui-icon--arrow") %>
+          <% end %>
+        </div>
+
+        <div class="browse-grid">
+          <% featured_posts.each do |post| %>
+            <%= render "shared/post_card", post: post, skip_id: true, turbo_frame_top: false %>
+          <% end %>
+        </div>
+      </div>
+    </section>
+  <% else %>
+    <section class="landing-section" aria-labelledby="home-services-title">
+      <div class="landing-container">
+        <div class="landing-section__head">
+          <div>
+            <h2 id="home-services-title" class="landing-section__title">Care for every routine</h2>
+            <p class="landing-section__sub">Post a request or offer neighborhood help across five core services.</p>
+          </div>
+          <%= link_to(logged_in? ? new_post_path : signup_path, class: "landing-section__link") do %>
+            <span><%= logged_in? ? "Post the first request" : "Get started" %></span>
+            <%= lucide_icon("arrow-right", css_class: "ui-icon ui-icon--sm ui-icon--arrow") %>
+          <% end %>
+        </div>
+
+        <div class="landing-services">
+          <% [
+               ["sitting",  "Sitting",  "Overnight or daytime care right in your pet's comfort zone."],
+               ["walking",  "Walking",  "Scheduled neighborhood walks logged with timestamps and notes."],
+               ["feeding",  "Feeding",  "Drop-in meal, water, and medication visits while you're away."],
+               ["grooming", "Grooming", "Gentle brushing, baths, and coat upkeep from patient sitters."],
+               ["boarding", "Boarding", "Cozy stays at a sitter's home or trusted local facility."]
+             ].each do |key, label, desc| %>
+            <%= link_to browse_path(service_type: key), class: "landing-service-row" do %>
+              <span class="landing-service-row__icon"><%= lucide_icon(key, css_class: "ui-icon ui-icon--lg") %></span>
+              <div>
+                <h3 class="landing-service-row__title"><%= label %></h3>
+                <p class="landing-service-row__desc"><%= desc %></p>
+              </div>
+            <% end %>
+          <% end %>
+        </div>
+      </div>
+    </section>
+  <% end %>
+
+  <%# 4. Real Content from DB: Top sitters (avatars, star ratings, areas) %>
+  <% if top_sitters.any? %>
+    <section class="landing-section landing-section--bordered" aria-labelledby="home-sitters-title">
+      <div class="landing-container">
+        <div class="landing-section__head">
+          <div>
+            <h2 id="home-sitters-title" class="landing-section__title">Top sitters</h2>
+            <p class="landing-section__sub">Experienced pet lovers reviewed by owners in your community.</p>
+          </div>
+          <%= link_to(logged_in? ? browse_path : signup_path, class: "landing-section__link") do %>
+            <span><%= logged_in? ? "Browse marketplace" : "Become a sitter" %></span>
+            <%= lucide_icon("arrow-right", css_class: "ui-icon ui-icon--sm ui-icon--arrow") %>
+          <% end %>
+        </div>
+
+        <div class="landing-sitters">
+          <% top_sitters.each do |sitter| %>
+            <% account = sitter.account %>
+            <% avg = sitter.average_rating %>
+            <% count = sitter.review_count %>
+            <%= link_to public_profile_path(account), class: "landing-sitter" do %>
+              <%= render_avatar(account, size: :lg, css_class: "landing-sitter__avatar") %>
+              <div class="landing-sitter__info">
+                <div class="landing-sitter__top">
+                  <span class="landing-sitter__name"><%= sitter.business_name.presence || "#{account.first_name} #{account.last_name}" %></span>
+                  <% if avg %>
+                    <span class="landing-sitter__rating">
+                      <%= lucide_icon("star-filled", css_class: "landing-sitter__star") %>
+                      <strong><%= format("%.1f", avg) %></strong>
+                      <span class="landing-sitter__reviews">(<%= count %>)</span>
+                    </span>
+                  <% else %>
+                    <span class="landing-sitter__new">New sitter</span>
+                  <% end %>
+                </div>
+                <% if sitter.area.present? %>
+                  <p class="landing-sitter__area">
+                    <%= lucide_icon("map-pin", css_class: "ui-icon ui-icon--sm") %>
+                    <span><%= sitter.area %></span>
+                  </p>
+                <% end %>
+                <% if sitter.services_offered.present? %>
+                  <p class="landing-sitter__services"><%= sitter.services_offered %></p>
+                <% end %>
+              </div>
+            <% end %>
+          <% end %>
+        </div>
+      </div>
+    </section>
+  <% end %>
+
+  <%# 5. Quiet Closing CTA (whitespace + hairline, no boxed banner) %>
+  <section class="landing-closing">
+    <div class="landing-container landing-closing__inner">
+      <div>
+        <h2 class="landing-closing__title">Start as a pet owner, a sitter, or both</h2>
+        <p class="landing-closing__sub">One account to post care requests or earn by looking after neighborhood pets.</p>
+      </div>
+      <div class="landing-closing__actions">
+        <% if respond_to?(:logged_in?) && logged_in? %>
+          <%= link_to "Browse open requests", browse_path, class: "landing-btn landing-btn--primary" %>
+        <% else %>
+          <%= link_to "Create free account", signup_path, class: "landing-btn landing-btn--primary" %>
+          <%= link_to "Log in", login_path, class: "landing-btn landing-btn--secondary" %>
+        <% end %>
+      </div>
+    </div>
+  </section>
+
+  <footer class="landing-footer">
+    <div class="landing-container landing-footer__inner">
+      <div class="landing-footer__brand">
+        <span class="banner-wordmark landing-footer__wordmark">Petsward</span>
+      </div>
+      <nav class="landing-footer__links" aria-label="Footer navigation">
+        <%= link_to "Browse", browse_path %>
+        <% if respond_to?(:logged_in?) && logged_in? %>
+          <%= link_to "My Account", account_path %>
+          <%= link_to "My Bookings", bookings_path %>
+        <% else %>
+          <%= link_to "Log in", login_path %>
+          <%= link_to "Sign up", signup_path %>
+        <% end %>
+      </nav>
+    </div>
+  </footer>
+</div>

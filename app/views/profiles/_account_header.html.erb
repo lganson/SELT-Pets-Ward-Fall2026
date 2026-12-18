@@ -1,0 +1,32 @@
+<%# Profile-style header: 96px avatar, display-font name, role chips, Edit / View public profile buttons %>
+<header class="dash-header">
+  <div class="dash-header__identity">
+    <%= render_avatar(account, size: :hero, css_class: "dash-header__avatar") %>
+
+    <div class="dash-header__copy">
+      <h1 class="dash-header__name"><%= account.name.presence || account.first_name %></h1>
+      <div class="dash-header__chips">
+        <% if account.pet_owner_profile.present? %>
+          <span class="status-pill status-pill--booked">
+            <%= lucide_icon("paw", css_class: "ui-icon ui-icon--sm") %>
+            <span>Pet Owner</span>
+          </span>
+        <% end %>
+        <% if account.caretaker_profile.present? %>
+          <span class="status-pill status-pill--pending">
+            <%= lucide_icon("heart", css_class: "ui-icon ui-icon--sm") %>
+            <span>Pet Sitter</span>
+          </span>
+        <% end %>
+        <% if account.pet_owner_profile.blank? && account.caretaker_profile.blank? %>
+          <span class="status-pill status-pill--settled">No active profiles yet</span>
+        <% end %>
+      </div>
+    </div>
+  </div>
+
+  <div class="dash-header__actions">
+    <%= link_to "Edit profile", edit_account_path(account), class: "btn btn-outline-secondary btn-sm" %>
+    <%= link_to "View public profile", public_profile_path(account), class: "btn btn-primary btn-sm" %>
+  </div>
+</header>

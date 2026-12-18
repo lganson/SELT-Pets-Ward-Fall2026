@@ -1,0 +1,28 @@
+<%# Issue #51: search pet images by breed from an outside API (Pixabay). %>
+<div class="browse-shell">
+  <header class="hub-head">
+    <div>
+      <h1 class="hub-head__title">Pet Images</h1>
+      <p class="hub-head__sub">Search pet images by breed to see what a breed looks like.</p>
+    </div>
+  </header>
+
+  <%= form_with url: pet_images_path, method: :get, local: true, data: { turbo: false }, class: "browse-search-form" do |f| %>
+    <% if @error %>
+      <div class="alert alert-danger" id="pet-images-error"><%= @error %></div>
+    <% end %>
+
+    <div class="browse-search-row">
+      <%= f.label :q, "Search breed", class: "sr-only" %>
+      <%= f.text_field :q, value: @query, placeholder: "e.g. Siamese, Golden Retriever", class: "form-control" %>
+      <%= f.submit "Search", class: "btn btn-primary" %>
+      <% if @query.present? %>
+        <%= link_to "Clear", pet_images_path, class: "btn btn-secondary" %>
+      <% end %>
+    </div>
+  <% end %>
+
+  <% if @result %>
+    <%= render "shared/pet_images_gallery", result: @result %>
+  <% end %>
+</div>

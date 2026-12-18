@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 220" width="320" height="220">
+  <rect width="320" height="220" fill="#fef3c7" rx="12"/>
+  <ellipse cx="110" cy="105" rx="18" ry="36" fill="#b45309"/>
+  <ellipse cx="210" cy="105" rx="18" ry="36" fill="#b45309"/>
+  <circle cx="160" cy="112" r="50" fill="#f59e0b"/>
+  <circle cx="142" cy="104" r="6" fill="#1f2937"/>
+  <circle cx="178" cy="104" r="6" fill="#1f2937"/>
+  <ellipse cx="160" cy="122" rx="10" ry="7" fill="#1f2937"/>
+  <text x="160" y="196" text-anchor="middle" font-family="sans-serif" font-size="14" fill="#78350f">Sample Dog</text>
+</svg>

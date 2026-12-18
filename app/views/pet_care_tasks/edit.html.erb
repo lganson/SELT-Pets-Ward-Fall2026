@@ -1,0 +1,33 @@
+<div class="card auth-card">
+  <h2 class="card-title">Edit Care Task for <%= @pet.name %></h2>
+
+  <% if @care_task.errors.any? %>
+    <div id="error_explanation">
+      <ul>
+        <% @care_task.errors.full_messages.each do |message| %>
+          <li><%= message %></li>
+        <% end %>
+      </ul>
+    </div>
+  <% end %>
+
+  <%= form_with model: [@pet, @care_task], url: pet_care_task_path(@pet, @care_task), method: :patch, local: true do |f| %>
+    <% if @return_to.present? %>
+      <%= hidden_field_tag :return_to, @return_to %>
+    <% end %>
+
+    <%= render "care_tasks/fields", f: f, day_id_prefix: "edit_pet_care_task_day" %>
+
+    <div class="form-group">
+      <%= f.submit "Update Care Task", class: "btn btn-primary btn-block" %>
+    </div>
+
+    <div class="auth-footer auth-footer--actions mt-3">
+      <% if @return_to.present? && @return_to.start_with?("/posts") %>
+        <%= link_to "Cancel and return to post", @return_to, class: "btn btn-sm btn-outline-secondary" %>
+      <% else %>
+        <%= link_to "Cancel and return to pet", pet_path(@pet), class: "btn btn-sm btn-outline-secondary" %>
+      <% end %>
+    </div>
+  <% end %>
+</div>

@@ -1,0 +1,9 @@
+<div class="card auth-card">
+  <h2 class="card-title">Edit Pet</h2>
+
+  <%= render "form", pet: @pet %>
+
+  <div class="auth-footer auth-footer--actions">
+    <%= link_to "Back to pet", pet_path(@pet), class: "btn btn-sm btn-outline-secondary" %>
+  </div>
+</div>

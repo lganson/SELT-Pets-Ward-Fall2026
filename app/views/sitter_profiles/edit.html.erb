@@ -1,0 +1,96 @@
+<%# Issue #97: edit a sitter profile. Same fields as new.html.erb, sent as PATCH. %>
+<%# Laid out like Edit Profile (accounts/edit): settings header, who you are, then split sections. %>
+<% account = current_account %>
+<div class="hig-page hig-page--wide sitter-edit">
+  <header class="settings-head">
+    <div>
+      <%= link_to "‹ My Profile", profile_path, class: "settings-back" %>
+      <h1 class="settings-head__title">Edit Sitter Profile</h1>
+      <p class="settings-head__sub">Update your business name, bio, and services offered.</p>
+    </div>
+    <div>
+      <%= link_to "Cancel", profile_path, class: "btn btn-secondary btn-sm" %>
+    </div>
+  </header>
+
+  <%# Who owners see: your photo and name come from your account, so they're edited there. %>
+  <section class="sitter-edit__identity" aria-label="Your sitter profile">
+    <div class="account-hero__identity">
+      <div class="account-avatar" aria-hidden="true">
+        <% if account_has_persisted_avatar?(account) %>
+          <%= image_tag account.avatar, alt: "", class: "account-avatar__img" %>
+        <% else %>
+          <span class="account-avatar__initials"><%= account_initials(account) %></span>
+        <% end %>
+      </div>
+      <div class="account-hero__copy">
+        <p class="sitter-edit__name"><%= account.name %></p>
+        <p class="sitter-edit__meta">
+          <span class="status-pill status-pill--pending">Pet Caretaker</span>
+          <% if @caretaker_profile.business_name.present? %>
+            <span><%= @caretaker_profile.business_name %></span>
+          <% end %>
+        </p>
+      </div>
+    </div>
+    <div class="account-hero__actions">
+      <%= link_to "Change photo or name", edit_account_path(account), class: "btn btn-secondary btn-sm" %>
+      <%= link_to "View public profile", public_profile_path(account), class: "btn btn-outline-secondary btn-sm" %>
+    </div>
+  </section>
+
+  <% if @caretaker_profile.errors.any? %>
+    <div id="error_explanation" class="mt-3">
+      <ul>
+        <% @caretaker_profile.errors.full_messages.each do |message| %>
+          <li><%= message %></li>
+        <% end %>
+      </ul>
+    </div>
+  <% end %>
+
+  <%= form_with model: @caretaker_profile, url: sitter_profile_path, method: :patch, local: true do |f| %>
+    <section class="settings-split" aria-labelledby="sitter-business-heading">
+      <div class="settings-split__aside">
+        <h2 id="sitter-business-heading">Business</h2>
+        <p>Optional. Shown under your name on offers if you run a pet care business.</p>
+      </div>
+      <div class="settings-panel">
+        <div class="form-group">
+          <%= f.label :business_name, "Business name", class: "form-label" %>
+          <%= f.text_field :business_name, maxlength: 100, placeholder: "Optional, e.g. Happy Paws Boarding", class: "form-control" %>
+        </div>
+      </div>
+    </section>
+
+    <section class="settings-split" aria-labelledby="sitter-bio-heading">
+      <div class="settings-split__aside">
+        <h2 id="sitter-bio-heading">About you</h2>
+        <p>Owners read this on your public profile before accepting an offer.</p>
+      </div>
+      <div class="settings-panel">
+        <div class="form-group">
+          <%= f.label :bio, "Bio", class: "form-label" %>
+          <%= f.text_area :bio, rows: 5, class: "form-control", placeholder: "Tell owners about your pet care experience..." %>
+        </div>
+      </div>
+    </section>
+
+    <section class="settings-split" aria-labelledby="sitter-services-heading">
+      <div class="settings-split__aside">
+        <h2 id="sitter-services-heading">Services</h2>
+        <p>The kinds of care you offer. They show as chips on your profile.</p>
+      </div>
+      <div class="settings-panel">
+        <%= render "shared/services_picker", f: f %>
+      </div>
+    </section>
+
+    <%= f.label :area, "Area", class: "sr-only" %>
+    <%= f.text_field :area, value: (account.address.presence || @caretaker_profile.area), class: "sr-only", tabindex: "-1" %>
+
+    <div class="sitter-edit__actions">
+      <%= f.submit "Update Sitter Profile", class: "btn btn-primary" %>
+    </div>
+  <% end %>
+</div>

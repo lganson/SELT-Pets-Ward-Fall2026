@@ -1,0 +1,172 @@
+<%
+  weeks = sitter_calendar_weeks(schedule)
+  days_by_date = schedule.days.index_by(&:date)
+  visible_posts = schedule.days.flat_map(&:posts).uniq(&:id)
+  initial_date = schedule.days.first&.date&.iso8601
+  month_heading = if schedule.days.any?
+                    first_m = schedule.days.first.date
+                    last_m  = schedule.days.last.date
+                    if first_m.month == last_m.month && first_m.year == last_m.year
+                      first_m.strftime("%B %Y")
+                    else
+                      "#{first_m.strftime('%B')} – #{last_m.strftime('%B %Y')}"
+                    end
+                  end
+%>
+<div class="sitter-cal-shell schedule-calendar-card" id="sitter-schedule-card"
+     data-controller="sitter-calendar"
+     data-sitter-calendar-initial-date-value="<%= initial_date %>">
+
+  <div class="sitter-cal-bar">
+    <div class="sitter-cal-bar__meta">
+      <% if month_heading %>
+        <h2 class="sitter-cal-month-title"><%= month_heading %></h2>
+      <% end %>
+      <% if schedule.has_bookings? && !schedule.empty? %>
+        <span class="status-pill status-pill--booked"><%= pluralize(visible_posts.size, "active booking") %></span>
+        <span class="text-muted small"><%= pluralize(schedule.days.size, "scheduled care day") %></span>
+      <% end %>
+    </div>
+
+    <% if schedule.available_months.size > 1 %>
+      <div class="sitter-cal-months" id="schedule-month-filters">
+        <%= link_to "All Months (#{schedule.all_booking_days.size} days)", sitter_schedule_path,
+                    class: "btn btn-sm #{schedule.month.blank? ? 'btn-primary' : 'btn-outline-secondary'}" %>
+        <% schedule.available_months.each do |month_date| %>
+          <% m_param = month_date.strftime("%Y-%m") %>
+          <%= link_to month_date.strftime("%B %Y"), sitter_schedule_path(month: m_param),
+                      class: "btn btn-sm #{schedule.month == m_param ? 'btn-primary' : 'btn-outline-secondary'}" %>
+        <% end %>
+      </div>
+    <% end %>
+  </div>
+
+  <% unless schedule.empty? %>
+    <%# Real 7-column calendar grid with clean spanning booking bars (no negative-margin collisions) %>
+    <div class="sitter-cal-grid">
+      <div class="sitter-cal-weekdays" aria-hidden="true">
+        <% %w[Sun Mon Tue Wed Thu Fri Sat].each do |wd| %>
+          <div class="sitter-cal-weekday"><%= wd %></div>
+        <% end %>
+      </div>
+
+      <% weeks.each do |week_dates| %>
+        <% week_bars = sitter_week_bars(week_dates, visible_posts) %>
+        <div class="sitter-cal-week">
+          <%# Background 7-column clickable day cells %>
+          <div class="sitter-cal-days-row">
+            <% week_dates.each do |date| %>
+              <% day_obj = days_by_date[date] %>
+              <% show_month = date.day == 1 || date == weeks.first.first %>
+              <button type="button"
+                      class="sitter-cal-cell<%= ' is-scheduled' if day_obj %><%= ' is-today' if date == Date.current %>"
+                      data-date="<%= date.iso8601 %>"
+                      data-sitter-calendar-target="dayCell"
+                      data-action="click->sitter-calendar#selectDay"
+                      aria-pressed="false">
+                <span class="sitter-cal-cell__head">
+                  <span class="sitter-cal-cell__date">
+                    <% if show_month %><span class="sitter-cal-cell__month"><%= date.strftime("%b") %></span><% end %>
+                    <span class="sitter-cal-cell__num"><%= date.day %></span>
+                  </span>
+                  <% if day_obj %>
+                    <span class="sitter-cal-cell__visits"><%= pluralize(day_obj.visits, "visit") %></span>
+                  <% end %>
+                </span>
+              </button>
+            <% end %>
+          </div>
+
+          <%# Dedicated horizontal bar lane inside the week row %>
+          <% if week_bars.any? %>
+            <div class="sitter-cal-bars">
+              <% week_bars.each do |bar| %>
+                <% post = bar[:post] %>
+                <% first_pet = post.pets.first %>
+                <% pet_photo = first_pet && pet_has_persisted_photo?(first_pet) ? first_pet.photo : post.display_photo %>
+                <%= link_to post_path(post),
+                            class: "sitter-cal-bar-item calendar-booking-item #{booking_theme_class(post)}#{' is-cont-left' if bar[:continues_left]}#{' is-cont-right' if bar[:continues_right]}",
+                            style: "grid-column: #{bar[:start_col]} / span #{bar[:span]};" do %>
+                  <% if pet_photo %>
+                    <%= image_tag pet_photo, alt: "", class: "sitter-cal-bar-item__avatar", loading: "lazy" %>
+                  <% else %>
+                    <span class="sitter-cal-bar-item__dot" aria-hidden="true"></span>
+                  <% end %>
+                  <span class="sitter-cal-bar-item__label">
+                    <% if first_pet %><strong><%= first_pet.name %></strong> · <% end %><%= post.title %>
+                  </span>
+                <% end %>
+              <% end %>
+            </div>
+          <% end %>
+        </div>
+      <% end %>
+    </div>
+
+    <%# Selected day's tasks & visits below the calendar (frameless, hairline-divided) %>
+    <section class="sitter-cal-agenda" id="sitter-day-agenda" aria-label="Selected day tasks">
+      <% schedule.days.each do |day| %>
+        <div class="day-row calendar-day-card sitter-cal-day-panel" data-date="<%= day.date.iso8601 %>" data-sitter-calendar-target="dayPanel">
+          <div class="sitter-cal-day-panel__head">
+            <h2 class="sitter-cal-day-panel__title">
+              <%= day.date.strftime("%A, %B %-d") %>
+            </h2>
+            <span class="text-muted small"><%= day.summary_text %></span>
+          </div>
+
+          <div class="sitter-cal-day-entries">
+            <% day.booking_entries.each do |entry| %>
+              <% first_pet = entry.post.pets.first %>
+              <% pet_photo = first_pet && pet_has_persisted_photo?(first_pet) ? first_pet.photo : entry.post.display_photo %>
+              <div class="sitter-cal-entry calendar-booking-item <%= booking_theme_class(entry.post) %>">
+                <div class="sitter-cal-entry__top">
+                  <div class="sitter-cal-entry__title-wrap">
+                    <% if pet_photo %>
+                      <%= image_tag pet_photo, alt: "", class: "sitter-cal-entry__avatar", loading: "lazy" %>
+                    <% else %>
+                      <span class="sitter-cal-entry__swatch" aria-hidden="true"></span>
+                    <% end %>
+                    <div>
+                      <%= link_to entry.post.title, post_path(entry.post), class: "sitter-cal-entry__title" %>
+                      <% if entry.post.pets.any? %>
+                        <span class="sitter-cal-entry__pets"> · <%= entry.post.pets.map(&:name).join(", ") %></span>
+                      <% end %>
+                    </div>
+                  </div>
+                  <span class="sitter-cal-entry__meta">
+                    <%= pluralize(entry.visits, "visit") %><% if entry.duration_minutes > 0 %> · ~<%= entry.duration_minutes %> min<% end %>
+                  </span>
+                </div>
+
+                <% if entry.tasks.any? %>
+                  <ul class="sitter-cal-entry__tasks">
+                    <% entry.tasks.each do |task| %>
+                      <li class="sitter-cal-entry__task">
+                        <span class="sitter-cal-entry__task-icon" aria-hidden="true">
+                          <%= lucide_icon(care_task_icon_name(task.name), css_class: "ui-icon ui-icon--sm") %>
+                        </span>
+                        <span class="sitter-cal-entry__task-name"><%= task.name %></span>
+                        <span class="sitter-cal-entry__task-meta"><%= pluralize(task.times_per_day, "time") %>/day<% if task.duration.present? %> · <%= task.duration %> min<% end %></span>
+                      </li>
+                    <% end %>
+                  </ul>
+                <% end %>
+              </div>
+            <% end %>
+          </div>
+        </div>
+      <% end %>
+    </section>
+  <% else %>
+    <div class="hub-empty" id="no-sitter-bookings">
+      <%= profile_empty_bookings_illustration(css_class: "pf-empty__art") %>
+      <h2 class="hub-empty__title">No scheduled bookings</h2>
+      <p class="hub-empty__copy">
+        <% if schedule.has_bookings? %>You have no scheduled care bookings in this month<% else %>You have no scheduled care bookings yet<% end %>
+      </p>
+      <div class="hub-empty__actions">
+        <%= link_to "Browse care requests", browse_path, class: "btn btn-primary" %>
+      </div>
+    </div>
+  <% end %>
+</div>

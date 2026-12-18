@@ -1,0 +1,62 @@
+<%# Checkbox-based services picker with an "Other" custom text option.
+    Locals: f (form builder for CaretakerProfile) %>
+<%
+  standard_services = [
+    ["Sitting",         "sitting"],
+    ["Walking",         "walking"],
+    ["Feeding",         "feeding"],
+    ["Grooming",        "grooming"],
+    ["Boarding",        "boarding"],
+    ["Overnight stays", "moon"]
+  ]
+  picker_uid = "services_picker_#{f.object.object_id}"
+%>
+<div class="form-group" data-controller="services-picker">
+  <p class="form-label">Services offered</p>
+
+  <%# Hidden-visually backing field preserves exact form param and non-JS tests %>
+  <%= f.label :services_offered, "Services", class: "sr-only" %>
+  <%= f.text_field :services_offered, class: "sr-only", tabindex: "-1", data: { services_picker_target: "field" } %>
+
+  <div class="service-check-grid">
+    <% standard_services.each_with_index do |(label, icon_name), idx| %>
+      <% cb_id = "#{picker_uid}_#{idx}" %>
+      <label class="service-check-pill" for="<%= cb_id %>">
+        <input type="checkbox"
+               id="<%= cb_id %>"
+               value="<%= label %>"
+               class="service-check-pill__input"
+               data-services-picker-target="option"
+               data-action="change->services-picker#sync">
+        <span class="service-check-pill__icon" aria-hidden="true">
+          <%= lucide_icon(icon_name, css_class: "ui-icon ui-icon--sm") %>
+        </span>
+        <span class="service-check-pill__label"><%= label %></span>
+      </label>
+    <% end %>
+
+    <% other_id = "#{picker_uid}_other" %>
+    <label class="service-check-pill" for="<%= other_id %>">
+      <input type="checkbox"
+             id="<%= other_id %>"
+             value="Other"
+             class="service-check-pill__input"
+             data-services-picker-target="otherToggle"
+             data-action="change->services-picker#toggleOther">
+      <span class="service-check-pill__icon" aria-hidden="true">
+        <%= lucide_icon("plus", css_class: "ui-icon ui-icon--sm") %>
+      </span>
+      <span class="service-check-pill__label">Other</span>
+    </label>
+  </div>
+
+  <div class="service-other-wrap" data-services-picker-target="otherWrap" hidden>
+    <label for="<%= picker_uid %>_other_text" class="form-label">Custom service</label>
+    <input type="text"
+           id="<%= picker_uid %>_other_text"
+           class="form-control"
+           placeholder="e.g. Puppy training, reptile care, medication visits"
+           data-services-picker-target="otherInput"
+           data-action="input->services-picker#sync">
+  </div>
+</div>

@@ -1,0 +1,307 @@
+/* ==========================================================================
+   01. Petsward Design Tokens
+   Light mode is default. Dark mode activates explicitly via [data-theme="dark"].
+   ========================================================================== */
+
+:root {
+  color-scheme: light;
+
+  /* --- Typography --- */
+  --font-display: "Fraunces", Georgia, "Iowan Old Style", "Times New Roman", serif;
+  --font-text: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+  /* Type Scale: 40 / 28 / 20 / 16 / 14 */
+  --text-display: 40px;
+  --lh-display: 1.12;
+  --ls-display: -0.025em;
+
+  --text-h1: 28px;
+  --lh-h1: 1.2;
+  --ls-h1: -0.02em;
+
+  --text-h2: 20px;
+  --lh-h2: 1.28;
+  --ls-h2: -0.015em;
+
+  --text-body: 16px;
+  --lh-body: 1.55;
+
+  --text-sm: 14px;
+  --lh-sm: 1.45;
+
+  /* --- 8px Spacing Grid --- */
+  --space-1: 8px;
+  --space-2: 16px;
+  --space-3: 24px;
+  --space-4: 32px;
+  --space-5: 40px;
+  --space-6: 48px;
+  --space-8: 64px;
+  --section-gap: 56px;
+
+  /* --- Petsward Brand Palette --- */
+  --brand-pine: #1F6F4A;
+  --brand-pine-hover: #18593B;
+  --brand-pine-active: #12462E;
+  --brand-pine-deep: #15452F;
+  --brand-pine-deep-card: #1C553A;
+  --brand-pine-tint: rgba(31, 111, 74, 0.10);
+  --brand-pine-border: rgba(31, 111, 74, 0.22);
+  --brand-pine-ring: rgba(31, 111, 74, 0.28);
+
+  /* Semantic Interactive Accent */
+  --accent-primary: #1F6F4A;
+  --accent-primary-hover: #18593B;
+  --accent-primary-active: #12462E;
+  --accent-on-primary: #FFFFFF;
+  --accent-tint: rgba(31, 111, 74, 0.10);
+  --accent-border: rgba(31, 111, 74, 0.22);
+
+  /* Warm Terracotta Accent for highlights */
+  --brand-terracotta: #C85A32;
+  --brand-terracotta-hover: #AD4A26;
+  --brand-terracotta-tint: rgba(200, 90, 50, 0.12);
+  --brand-terracotta-ink: #993C1A;
+  --brand-honey: #D99626;
+  --brand-honey-tint: #FCEFD8;
+  --brand-honey-ink: #864E08;
+
+  /* --- Surfaces: Warm Off-White Page + ONE Raised White Surface --- */
+  --bg-canvas: #FBF8F3;
+  --bg-surface: #FFFFFF;
+  --bg-surface-secondary: #F3EFE8;
+  --bg-surface-input: #FFFFFF;
+  --bg-elevated: #FFFFFF;
+  --bg-scrim: rgba(28, 27, 25, 0.45);
+  --bg-owner-tint: rgba(31, 111, 74, 0.06);
+  --bg-caretaker-tint: rgba(200, 90, 50, 0.06);
+
+  /* --- Translucent Chrome & Photo Badges --- */
+  --glass-nav-bg: rgba(251, 248, 243, 0.88);
+  --glass-popover-bg: rgba(255, 255, 255, 0.96);
+  --glass-pill-bg: rgba(255, 255, 255, 0.88);
+  --glass-pill-dark-bg: rgba(28, 27, 25, 0.78);
+  --glass-sheet-bg: rgba(255, 255, 255, 0.94);
+  --glass-border-top: rgba(255, 255, 255, 0.90);
+  --glass-specular: inset 0 1px 0 rgba(255, 255, 255, 0.85);
+
+  /* --- Typography Colors (All >= 4.5:1 WCAG AA on #FBF8F3 and #FFFFFF) --- */
+  --label-primary: #1C1B19;
+  --label-secondary: #5C5852;
+  --label-tertiary: #6B665F;
+
+  /* --- Hairlines & Subtle Fills --- */
+  --hairline: rgba(28, 27, 25, 0.10);
+  --fill-subtle: rgba(28, 27, 25, 0.045);
+  --fill-hover: rgba(28, 27, 25, 0.08);
+  --separator: var(--hairline);
+  --border-hairline: var(--hairline);
+  --border-control: rgba(28, 27, 25, 0.16);
+  --border-control-strong: rgba(28, 27, 25, 0.28);
+
+  /* --- Soft-Fill Status Pills --- */
+  /* Open / Pending: Amber */
+  --status-pending-bg: #FCEFD8;
+  --status-pending-text: #864E08;
+  --status-pending-border: rgba(134, 78, 8, 0.16);
+
+  /* Booked / Accepted: Green */
+  --status-booked-bg: #E1F3E9;
+  --status-booked-text: #1A5E3E;
+  --status-booked-border: rgba(26, 94, 62, 0.18);
+
+  /* Settled / Past: Gray */
+  --status-settled-bg: #EFECE6;
+  --status-settled-text: #55514B;
+  --status-settled-border: rgba(85, 81, 75, 0.16);
+
+  /* Declined / Cancelled: Red */
+  --status-declined-bg: #FCE8E6;
+  --status-declined-text: #A62C29;
+  --status-declined-border: rgba(166, 44, 41, 0.18);
+
+  /* Semantic Status Aliases */
+  --status-success: var(--status-booked-text);
+  --status-success-bg: var(--status-booked-bg);
+  --status-success-border: var(--status-booked-border);
+  --status-warning: var(--status-pending-text);
+  --status-warning-bg: var(--status-pending-bg);
+  --status-danger: var(--status-declined-text);
+  --status-danger-hover: #89201E;
+  --status-danger-bg: var(--status-declined-bg);
+  --status-danger-border: var(--status-declined-border);
+  --status-info: #225B7A;
+  --status-info-bg: #E4F0F7;
+
+  /* --- Radii: 16px Photos, 12px Controls --- */
+  --radius-photo: 16px;
+  --radius-control: 12px;
+  --radius-xs: 8px;
+  --radius-sm: 12px;
+  --radius-md: 16px;
+  --radius-lg: 20px;
+  --radius-xl: 24px;
+  --radius-pill: 9999px;
+
+  /* --- Soft Ambient Shadow (Single Raised Surface) --- */
+  --shadow-raised: 0 1px 2px rgba(28, 27, 25, 0.06), 0 8px 24px rgba(28, 27, 25, 0.06);
+  --shadow-xs: 0 1px 2px rgba(28, 27, 25, 0.05);
+  --shadow-card: var(--shadow-raised);
+  --shadow-card-hover: 0 2px 6px rgba(28, 27, 25, 0.08), 0 14px 32px rgba(28, 27, 25, 0.10);
+  --shadow-sheet: 0 2px 8px rgba(28, 27, 25, 0.06), 0 16px 36px rgba(28, 27, 25, 0.10);
+  --shadow-popover: 0 4px 12px rgba(28, 27, 25, 0.08), 0 16px 36px rgba(28, 27, 25, 0.12);
+
+  /* --- Motion --- */
+  --ease-apple: cubic-bezier(0.25, 1, 0.5, 1);
+  --ease-spring: cubic-bezier(0.16, 1, 0.3, 1);
+  --dur-fast: 150ms;
+  --dur-base: 260ms;
+  --dur-photo: 300ms;
+  --dur-reveal: 500ms;
+
+  /* --- Legacy Token Aliases --- */
+  --color-brand: var(--brand-pine);
+  --color-brand-hover: var(--brand-pine-hover);
+  --color-brand-active: var(--brand-pine-active);
+  --color-brand-tint: var(--brand-pine-tint);
+  --color-brand-ring: var(--brand-pine-ring);
+  --color-accent: var(--brand-terracotta);
+  --color-accent-hover: var(--brand-terracotta-hover);
+  --color-accent-tint: var(--brand-terracotta-tint);
+  --color-highlight: var(--brand-honey);
+  --color-highlight-tint: var(--brand-honey-tint);
+  --color-bg: var(--bg-canvas);
+  --color-surface: var(--bg-surface);
+  --color-surface-secondary: var(--bg-surface-secondary);
+  --color-surface-input: var(--bg-surface-input);
+  --color-nav-glass: var(--glass-nav-bg);
+  --color-separator: var(--separator);
+  --color-border: var(--border-control);
+  --color-border-strong: var(--border-control-strong);
+  --color-label: var(--label-primary);
+  --color-label-secondary: var(--label-secondary);
+  --color-label-tertiary: var(--label-tertiary);
+  --color-success: var(--status-success);
+  --color-success-bg: var(--status-success-bg);
+  --color-success-border: var(--status-success-border);
+  --color-warning: var(--status-warning);
+  --color-warning-bg: var(--status-warning-bg);
+  --color-danger: var(--status-danger);
+  --color-danger-hover: var(--status-danger-hover);
+  --color-danger-bg: var(--status-danger-bg);
+  --color-danger-border: var(--status-danger-border);
+  --color-info: var(--status-info);
+  --color-info-bg: var(--status-info-bg);
+  --ease-hig: var(--ease-apple);
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+
+/* --- Explicit Dark Mode (same semantic tokens, warm dark palette) --- */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+
+  --brand-pine: #258056;
+  --brand-pine-hover: #2E9767;
+  --brand-pine-active: #1E6A47;
+  --brand-pine-deep: #13281E;
+  --brand-pine-deep-card: #1A3729;
+  --brand-pine-tint: rgba(106, 208, 157, 0.14);
+  --brand-pine-border: rgba(106, 208, 157, 0.28);
+  --brand-pine-ring: rgba(106, 208, 157, 0.42);
+
+  --accent-primary: #6AD09D;
+  --accent-primary-hover: #86DDB2;
+  --accent-primary-active: #54BD89;
+  --accent-on-primary: #0F1713;
+  --accent-tint: rgba(106, 208, 157, 0.14);
+  --accent-border: rgba(106, 208, 157, 0.28);
+
+  --brand-terracotta: #E87A54;
+  --brand-terracotta-hover: #F29372;
+  --brand-terracotta-tint: rgba(232, 122, 84, 0.18);
+  --brand-terracotta-ink: #FFA180;
+  --brand-honey: #F2C05E;
+  --brand-honey-tint: rgba(242, 192, 94, 0.18);
+  --brand-honey-ink: #F9D482;
+
+  /* Warm dark canvas + ONE raised surface */
+  --bg-canvas: #141311;
+  --bg-surface: #1F1D1A;
+  --bg-surface-secondary: #282622;
+  --bg-surface-input: #1A1816;
+  --bg-elevated: #262420;
+  --bg-scrim: rgba(0, 0, 0, 0.68);
+  --bg-owner-tint: rgba(106, 208, 157, 0.08);
+  --bg-caretaker-tint: rgba(232, 122, 84, 0.08);
+
+  --glass-nav-bg: rgba(20, 19, 17, 0.88);
+  --glass-popover-bg: rgba(31, 29, 26, 0.96);
+  --glass-pill-bg: rgba(31, 29, 26, 0.84);
+  --glass-pill-dark-bg: rgba(20, 19, 17, 0.88);
+  --glass-sheet-bg: rgba(31, 29, 26, 0.94);
+  --glass-border-top: rgba(255, 255, 255, 0.12);
+  --glass-specular: inset 0 1px 0 rgba(255, 255, 255, 0.07);
+
+  /* High-contrast warm off-white inks */
+  --label-primary: #F5F2EC;
+  --label-secondary: #B8B2A8;
+  --label-tertiary: #9B958B;
+
+  --hairline: rgba(245, 242, 236, 0.11);
+  --fill-subtle: rgba(245, 242, 236, 0.06);
+  --fill-hover: rgba(245, 242, 236, 0.10);
+  --separator: var(--hairline);
+  --border-hairline: var(--hairline);
+  --border-control: rgba(245, 242, 236, 0.16);
+  --border-control-strong: rgba(245, 242, 236, 0.28);
+
+  /* Soft-fill status pills for Dark Mode */
+  --status-pending-bg: rgba(245, 192, 86, 0.18);
+  --status-pending-text: #F9D078;
+  --status-pending-border: rgba(245, 192, 86, 0.28);
+
+  --status-booked-bg: rgba(106, 208, 157, 0.16);
+  --status-booked-text: #7BE0AD;
+  --status-booked-border: rgba(106, 208, 157, 0.28);
+
+  --status-settled-bg: rgba(245, 242, 236, 0.10);
+  --status-settled-text: #C5C0B6;
+  --status-settled-border: rgba(245, 242, 236, 0.16);
+
+  --status-declined-bg: rgba(239, 120, 120, 0.16);
+  --status-declined-text: #F59494;
+  --status-declined-border: rgba(239, 120, 120, 0.28);
+
+  --status-danger-hover: #FAAEAE;
+  --status-info: #80C4E8;
+  --status-info-bg: rgba(128, 196, 232, 0.16);
+
+  --shadow-raised: 0 1px 2px rgba(0, 0, 0, 0.32), 0 8px 24px rgba(0, 0, 0, 0.36);
+  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.30);
+  --shadow-card: var(--shadow-raised);
+  --shadow-card-hover: 0 4px 12px rgba(0, 0, 0, 0.38), 0 16px 32px rgba(0, 0, 0, 0.48);
+  --shadow-sheet: 0 8px 32px rgba(0, 0, 0, 0.48);
+  --shadow-popover: 0 6px 20px rgba(0, 0, 0, 0.44), 0 16px 36px rgba(0, 0, 0, 0.56);
+}
+
+/* Reduced transparency fallback */
+@media (prefers-reduced-transparency: reduce) {
+  .app-banner,
+  .nav-dropdown-menu,
+  .browse-glass-pill,
+  .landing-live-pill,
+  .auth-sheet,
+  .auth-shell .auth-footer,
+  body:has(.auth-shell) .flash-notice,
+  body:has(.auth-shell) .flash-alert,
+  body:has(.landing-page) .flash-notice,
+  body:has(.landing-page) .flash-alert {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    background: var(--bg-surface) !important;
+  }
+}

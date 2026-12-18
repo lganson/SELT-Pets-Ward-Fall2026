@@ -1,0 +1,110 @@
+<%# My Pets: Instagram profile photo grid + slim inline "Shared with you" banner (issue #49). %>
+<% pets = @pets.map { |pet| [ pet, false ] } + @shared_pets.map { |pet| [ pet, true ] } %>
+<div class="hub-shell pets-shell">
+  <header class="hub-head">
+    <div>
+      <h1 class="hub-head__title">My Pets</h1>
+      <p class="hub-head__sub">Photos, care notes, and daily routines ready for every stay.</p>
+    </div>
+    <% if pets.empty? %>
+      <div>
+        <%= link_to "Add a pet", new_pet_path, class: "btn btn-primary" %>
+      </div>
+    <% end %>
+  </header>
+
+  <%# Slim inline "Shared with you" banner with sharer avatar (no heavy box) %>
+  <% if @pending_shares.any? %>
+    <section class="pending-shares pets-share-banner" aria-label="Shared with you">
+      <% @pending_shares.each do |share| %>
+        <% sharer = share.pet.pet_owner_profile.account %>
+        <div class="pets-share-banner__row">
+          <div class="pets-share-banner__left">
+            <%= link_to_avatar(sharer, size: :sm) %>
+            <p class="pets-share-banner__copy">
+              <strong><%= link_to_profile(sharer, sharer.name) %></strong> wants you to help manage <strong><%= share.pet.name %></strong>
+              <span class="pets-share-banner__tag">Shared with you</span>
+            </p>
+          </div>
+          <div class="pets-share-banner__actions">
+            <%= button_to "Accept", pet_collaboration_path(share.pet, share), method: :patch,
+                  class: "btn btn-primary btn-sm", form: { class: "d-inline" } %>
+            <%= button_to "Decline", pet_collaboration_path(share.pet, share), method: :delete,
+                  class: "btn btn-outline-secondary btn-sm", form: { class: "d-inline" } %>
+          </div>
+        </div>
+      <% end %>
+    </section>
+  <% end %>
+
+  <% if pets.any? %>
+    <%# Instagram-style square photo grid (3-4 columns) with "Add a pet" as the last dashed tile %>
+    <div class="ig-pet-grid">
+      <% pets.each do |pet, shared| %>
+        <article class="ig-pet-tile profile-card">
+          <% if pet_has_persisted_photo?(pet) %>
+            <%= image_tag pet.photo, alt: "Photo of #{pet.name}", class: "ig-pet-tile__img", loading: "lazy" %>
+          <% else %>
+            <div class="ig-pet-tile__placeholder" aria-hidden="true">
+              <%= lucide_icon("paw", css_class: "ig-pet-tile__placeholder-icon") %>
+            </div>
+          <% end %>
+
+          <div class="ig-pet-tile__scrim" aria-hidden="true"></div>
+
+          <% if shared %>
+            <span class="badge browse-glass-pill ig-pet-tile__shared-badge">Shared</span>
+          <% end %>
+
+          <div class="ig-pet-tile__caption">
+            <h2 class="ig-pet-tile__name">
+              <%= link_to pet.name, pet_path(pet), class: "ig-pet-tile__link" %>
+            </h2>
+            <p class="ig-pet-tile__meta">
+              <%= pet.breed.presence || pet.species %><%= " · #{pluralize(pet.age, 'yr')}" if pet.age.present? %>
+            </p>
+          </div>
+        </article>
+      <% end %>
+
+      <%= link_to new_pet_path, class: "ig-pet-tile ig-pet-tile--add" do %>
+        <span class="ig-pet-tile__add-icon" aria-hidden="true">
+          <%= lucide_icon("plus", css_class: "ui-icon ui-icon--lg") %>
+        </span>
+        <span class="ig-pet-tile__add-label">Add a pet</span>
+      <% end %>
+    </div>
+
+    <%# Clean hairline summary strip below the grid to balance the page %>
+    <% total_tasks = pets.sum { |pet, _| pet.care_tasks.size } %>
+    <section class="pets-footer-strip">
+      <div class="pets-footer-strip__stats">
+        <div class="pets-footer-strip__stat">
+          <strong><%= pets.size %></strong>
+          <span><%= "Pet".pluralize(pets.size) %> on profile</span>
+        </div>
+        <div class="pets-footer-strip__stat">
+          <strong><%= total_tasks %></strong>
+          <span>Saved routine <%= "task".pluralize(total_tasks) %></span>
+        </div>
+        <div class="pets-footer-strip__stat">
+          <strong><%= @shared_pets.size %></strong>
+          <span>Co-managed</span>
+        </div>
+      </div>
+      <div class="pets-footer-strip__cta">
+        <p class="pets-footer-strip__note">Ready for a trip or busy week? Your pet profiles and care routines carry over automatically.</p>
+        <%= link_to "Post a care request", new_post_path, class: "btn btn-outline-secondary btn-sm" %>
+      </div>
+    </section>
+  <% else %>
+    <div class="hub-empty">
+      <%= profile_empty_pets_illustration %>
+      <h2 class="hub-empty__title">Let's meet your pet</h2>
+      <p class="hub-empty__copy">You haven't added any pets yet. Save their photo, care notes, and daily routine once so every care request starts ready.</p>
+      <div class="hub-empty__actions">
+        <%= link_to "Add your first pet", new_pet_path, class: "btn btn-primary" %>
+      </div>
+    </div>
+  <% end %>
+</div>

@@ -1,0 +1,30 @@
+<div class="card auth-card">
+  <div class="page-header">
+    <div>
+      <h1>Edit Comment</h1>
+      <p class="text-muted small">Post: <%= link_to @post.title, post_path(@post) %></p>
+    </div>
+  </div>
+
+  <%= form_with model: [ @post, @comment ], local: true do |f| %>
+    <% if @comment.errors.any? %>
+      <div id="error_explanation">
+        <ul>
+          <% @comment.errors.full_messages.each do |message| %>
+            <li><%= message %></li>
+          <% end %>
+        </ul>
+      </div>
+    <% end %>
+
+    <div class="form-group">
+      <%= f.label :body, "Comment", class: "form-label" %>
+      <%= f.text_area :body, rows: 4, maxlength: 1000, class: "form-control" %>
+    </div>
+
+    <div class="care-task-card__actions">
+      <%= f.submit "Update comment", class: "btn btn-primary btn-sm" %>
+      <%= link_to "Cancel", post_path(@post), class: "btn btn-sm btn-outline-secondary" %>
+    </div>
+  <% end %>
+</div>

@@ -1,0 +1,10 @@
+<%# Issue #97: confirm page. button_to makes a small form that sends DELETE. %>
+<div class="card confirm-card">
+  <h1>Leave your sitter profile?</h1>
+  <p class="text-muted">Your sitter profile and any offers you've made will be removed. You can set up a new one later.</p>
+
+  <div class="confirm-card__actions">
+    <%= button_to "Confirm", sitter_profile_path, method: :delete, class: "btn btn-danger" %>
+    <%= link_to "Cancel", profile_path, class: "btn btn-outline-secondary" %>
+  </div>
+</div>

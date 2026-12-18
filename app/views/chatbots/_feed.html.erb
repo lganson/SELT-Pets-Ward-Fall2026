@@ -1,0 +1,104 @@
+<%# Twitter/X-style scrollable feed of community shared Pet Tips (no likes, retweets, or comments). %>
+<div class="chat-feed"
+     id="pet-tips"
+     role="tabpanel"
+     aria-label="Shared Pet Tips feed"
+     data-chatbot-target="feedPanel">
+  <div class="tip-feed-stream">
+    <header class="tip-feed-head">
+      <h2 class="tip-feed-head__title">Pet Tips Feed</h2>
+      <p class="tip-feed-head__sub">Shared tips and visual care guides from the Petsward community.</p>
+    </header>
+
+    <% if @pet_tips.any? %>
+      <div class="tip-feed-list">
+        <% @pet_tips.each do |tip| %>
+          <%
+            author = tip.account
+            handle = author.first_name.to_s.downcase.gsub(/[^a-z0-9_]/, "").presence || "member"
+            media = tip.photos.select { |photo| photo.blob&.persisted? }
+                       .map { |photo| { src: photo, alt: "Pet photo for #{tip.title}" } }
+            media << { src: tip.image_url, alt: tip.title } if tip.image_url.present?
+            shown_media = media.first(4)
+            date_label = tip.created_at.year == Time.current.year ? tip.created_at.strftime("%b %-d") : tip.created_at.strftime("%b %-d, %Y")
+          %>
+          <article class="tip-tweet" id="tip-tweet-<%= tip.id %>">
+            <div class="tip-tweet__avatar-col">
+              <%= link_to_avatar(author, size: :md, css_class: "tip-tweet__avatar") %>
+            </div>
+
+            <div class="tip-tweet__body-col">
+              <div class="tip-tweet__header">
+                <div class="tip-tweet__identity">
+                  <%= link_to_profile(author, author.name, css_class: "tip-tweet__name user-profile-link") %>
+                  <span class="tip-tweet__handle">@<%= handle %></span>
+                  <span class="meta-dot" aria-hidden="true">·</span>
+                  <%= link_to date_label, pet_tip_path(tip), class: "tip-tweet__time" %>
+                </div>
+
+                <% if tip.account_id == current_account.id %>
+                  <div class="pf-menu tip-tweet__options" data-controller="dropdown">
+                    <button type="button"
+                            class="pf-menu__trigger tip-tweet__more-btn"
+                            aria-label="Pet tip options"
+                            aria-haspopup="true"
+                            aria-expanded="false"
+                            data-dropdown-target="toggle"
+                            data-action="click->dropdown#toggle">
+                      <%= lucide_icon("more-horizontal", css_class: "ui-icon ui-icon--sm") %>
+                    </button>
+                    <div class="pf-menu__popover" data-dropdown-target="menu">
+                      <%= button_to pet_tip_path(tip), method: :delete, params: { from: "feed" },
+                                    class: "btn pf-menu__item pf-menu__item--danger",
+                                    form: { data: { turbo_confirm: "Delete this shared pet tip? This can't be undone." } } do %>
+                        <%= lucide_icon("trash", css_class: "pf-menu__icon") %>Delete pet tip
+                      <% end %>
+                    </div>
+                  </div>
+                <% end %>
+              </div>
+
+              <h3 class="tip-tweet__title">
+                <%= link_to tip.title, pet_tip_path(tip), class: "tip-tweet__title-link" %>
+              </h3>
+
+              <div class="tip-tweet__text">
+                <%= simple_format(tip.body) %>
+              </div>
+
+              <% if shown_media.any? %>
+                <div class="tip-tweet__photos" aria-label="Attached pet photos">
+                  <% shown_media.each do |item| %>
+                    <%= link_to pet_tip_path(tip), class: "tip-tweet__strip-photo" do %>
+                      <%= image_tag item[:src], alt: item[:alt], class: "tip-tweet__strip-img", loading: "lazy" %>
+                    <% end %>
+                  <% end %>
+                </div>
+              <% end %>
+
+              <% if tip.visuals.any? %>
+                <div class="tip-tweet__strip" aria-label="Attached visuals">
+                  <% tip.visuals.each do |visual| %>
+                    <div class="tip-tweet__strip-visual">
+                      <%= render "pet_tips/visual", visual: visual %>
+                    </div>
+                  <% end %>
+                </div>
+              <% end %>
+            </div>
+          </article>
+        <% end %>
+      </div>
+    <% else %>
+      <div class="tip-feed-empty">
+        <%= profile_empty_pets_illustration(css_class: "tip-feed-empty__art") %>
+        <h3 class="tip-feed-empty__title">No tips shared yet</h3>
+        <p class="tip-feed-empty__copy">Ask Pet Tips a question and share a helpful answer with the community.</p>
+        <button type="button"
+                class="btn btn-primary btn-sm"
+                data-mode="chat"
+                data-action="click->chatbot#switchMode">Start a chat</button>
+      </div>
+    <% end %>
+  </div>
+</div>

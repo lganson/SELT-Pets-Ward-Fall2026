@@ -1,0 +1,1540 @@
+/* ==========================================================================
+   07. Post Detail (Airbnb Layout), My Posts, Daily Schedule, Comments & Timeline
+   ========================================================================== */
+
+/* --- Post Detail Shell --- */
+.post-detail-shell {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 0 0 var(--space-8);
+}
+
+.post-detail-header {
+  margin-bottom: var(--space-3);
+}
+
+.post-detail-header__top {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: var(--space-2);
+}
+
+.post-back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.post-detail-header__status {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  color: var(--label-secondary);
+}
+
+.post-meta-tag {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--label-secondary);
+}
+
+.post-status-value {
+  font-weight: 600;
+}
+
+.post-detail-header__title {
+  margin: 0 0 8px;
+  font-family: var(--font-display);
+  font-size: clamp(28px, 3.2vw, 38px);
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: -0.025em;
+  color: var(--label-primary);
+}
+
+.post-detail-header__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+  color: var(--label-secondary);
+}
+
+.post-detail-header__meta-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.post-detail-header__meta strong {
+  color: var(--label-primary);
+  font-weight: 600;
+}
+
+.meta-dot {
+  color: var(--label-tertiary);
+}
+
+/* --- Uncropped Photo Row (main column) ---
+   Every photo keeps its own aspect ratio. photo_frame_controller.js sets each
+   tile's --ratio and the gallery's --ratio-sum: flex-grow by ratio plus
+   aspect-ratio gives every tile in the row one height, and the row exactly
+   fills the column. The height is capped, so a tall portrait photo shrinks the
+   row's width instead of being cropped. */
+.post-gallery {
+  --gallery-max-h: min(520px, 62vh);
+  --gallery-gap: 8px;
+  display: flex;
+  align-items: flex-start;
+  gap: var(--gallery-gap);
+  width: min(
+    100%,
+    calc(var(--gallery-max-h) * var(--ratio-sum, 1.3333) + (var(--photo-count, 1) - 1) * var(--gallery-gap))
+  );
+  margin-bottom: var(--space-5);
+  transition: opacity var(--dur-photo) var(--ease-apple);
+}
+
+/* Hidden only while JS measures; without JS the 4:3 fallback shows at once. */
+.post-gallery.is-measuring {
+  opacity: 0;
+}
+
+.post-gallery__tile {
+  flex: var(--ratio, 1.3333) 1 0;
+  min-width: 0;
+  aspect-ratio: var(--ratio, 1.3333);
+  border-radius: var(--radius-photo);
+  overflow: hidden;
+  background-color: var(--bg-surface-secondary);
+}
+
+.post-gallery__img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  /* Matches the tile's ratio once measured; letterboxes (never crops) before that. */
+  object-fit: contain;
+}
+
+/* --- 2-Column Layout --- */
+.post-detail-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 380px;
+  gap: var(--space-6);
+  align-items: start;
+}
+
+.post-detail-main {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.post-section {
+  margin: 0;
+}
+
+.post-section--divided {
+  padding-top: var(--space-4);
+  margin-top: var(--space-4);
+  border-top: 1px solid var(--hairline);
+}
+
+.post-section-heading {
+  margin: 0 0 var(--space-2);
+  font-family: var(--font-display);
+  font-size: var(--text-h2);
+  font-weight: 600;
+  line-height: var(--lh-h2);
+  letter-spacing: var(--ls-h2);
+  color: var(--label-primary);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.post-section-heading__icon {
+  color: var(--brand-terracotta);
+}
+
+.post-section-heading-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  margin-bottom: var(--space-2);
+}
+
+.post-section-heading-row .post-section-heading {
+  margin: 0;
+}
+
+/* Owner Row */
+.post-host-row {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.post-host-row__title {
+  margin: 0 0 2px;
+  font-family: var(--font-text);
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  color: var(--label-primary);
+}
+
+.post-host-row__title a {
+  color: var(--label-primary);
+  text-decoration: underline;
+  text-decoration-color: var(--hairline);
+  text-underline-offset: 3px;
+}
+
+.post-host-row__title a:hover {
+  color: var(--accent-primary);
+  text-decoration-color: var(--accent-primary);
+}
+
+.post-host-row__sub {
+  margin: 0;
+  font-size: 14px;
+  color: var(--label-secondary);
+}
+
+/* Editorial Prose */
+.post-prose {
+  font-size: var(--text-body);
+  line-height: 1.65;
+  color: var(--label-primary);
+}
+
+.post-prose p {
+  margin: 0 0 12px;
+}
+
+.post-prose p:last-child {
+  margin-bottom: 0;
+}
+
+/* Pet Care Notes (frameless rows, hairline divided) */
+.post-pet-rows {
+  display: flex;
+  flex-direction: column;
+}
+
+.post-pet-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  padding: 16px 0;
+  border-bottom: 1px solid var(--hairline);
+}
+
+.post-pet-row:first-child {
+  padding-top: 4px;
+}
+
+.post-pet-row:last-child {
+  border-bottom: none;
+  padding-bottom: 0;
+}
+
+.post-pet-row__photo {
+  width: 60px;
+  height: 60px;
+  border-radius: var(--radius-control);
+  object-fit: cover;
+  object-position: center 30%;
+  flex-shrink: 0;
+  background-color: var(--bg-surface-secondary);
+}
+
+.post-pet-row__placeholder {
+  width: 60px;
+  height: 60px;
+  border-radius: var(--radius-control);
+  background-color: var(--bg-surface-secondary);
+  color: var(--label-tertiary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.post-pet-row__body {
+  min-width: 0;
+  flex: 1;
+}
+
+.post-pet-row__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+  margin-bottom: 4px;
+}
+
+.post-pet-row__head strong {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--label-primary);
+}
+
+.post-pet-row__meta {
+  font-size: 14px;
+  color: var(--label-secondary);
+}
+
+.post-pet-row__notes {
+  font-size: 15px;
+  line-height: 1.55;
+  color: var(--label-secondary);
+}
+
+.post-pet-row__notes p {
+  margin: 0 0 6px;
+}
+
+.post-pet-row__notes p:last-child {
+  margin-bottom: 0;
+}
+
+/* Care Routine List (icon per task + right-aligned frequency/duration, NOT cards) */
+.care-routine-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.care-routine-row.care-task-card {
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+  padding: 16px 0;
+  margin: 0;
+  border-bottom: 1px solid var(--hairline);
+}
+
+.care-routine-row.care-task-card:first-child {
+  padding-top: 4px;
+}
+
+.care-routine-row.care-task-card:last-child {
+  border-bottom: none;
+  padding-bottom: 0;
+}
+
+.care-routine-row__main {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+}
+
+.care-routine-row__icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background-color: var(--fill-subtle);
+  color: var(--accent-primary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+.care-routine-row__copy {
+  min-width: 0;
+  flex: 1;
+}
+
+.care-routine-row__title-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.care-routine-row__name {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--label-primary);
+}
+
+.care-routine-row__pet-wrap.care-task-card__footer {
+  display: inline;
+  margin: 0;
+  padding: 0;
+  border: none;
+}
+
+.care-routine-row__pet.care-task-card__pet-badge {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--label-secondary);
+  background: none;
+  border: none;
+  padding: 0;
+  border-radius: 0;
+}
+
+.my-post-card__inline-pet.care-task-card--compact,
+.my-post-card__inline-pet-inner.care-task-card__footer,
+.my-post-card__inline-pet-text.care-task-card__pet-badge {
+  display: inline;
+  margin: 0;
+  padding: 0;
+  border: none;
+  background: none;
+  box-shadow: none;
+  border-radius: 0;
+  font-size: inherit;
+  font-weight: inherit;
+  color: inherit;
+}
+
+.care-routine-row__notes {
+  margin-top: 4px;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--label-secondary);
+}
+
+.care-routine-row__notes p {
+  margin: 0;
+}
+
+.care-routine-row__right {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+  flex-shrink: 0;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.care-routine-row__freq {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--label-primary);
+}
+
+.care-routine-row__dur {
+  font-size: 13px;
+  color: var(--label-secondary);
+}
+
+.care-routine-row__edit {
+  font-size: 13px;
+  font-weight: 500;
+  margin-top: 4px;
+}
+
+.care-routine-row__executions {
+  margin-top: 12px;
+  padding-left: 50px;
+}
+
+/* --- Daily Schedule Calendar (frameless horizontal strip inside Post Detail) --- */
+.daily-schedule__header {
+  margin-bottom: var(--space-2);
+}
+
+.daily-schedule__header .post-section-heading {
+  margin-bottom: 4px;
+}
+
+.daily-schedule__sub {
+  margin: 0;
+  font-size: 14px;
+  color: var(--label-secondary);
+}
+
+.daily-schedule__scroll {
+  overflow-x: auto;
+  padding-bottom: 8px;
+}
+
+.daily-schedule__strip {
+  display: flex;
+  gap: 0;
+  min-width: max-content;
+  border-top: 1px solid var(--hairline);
+  border-bottom: 1px solid var(--hairline);
+}
+
+.daily-schedule__day {
+  width: 196px;
+  flex-shrink: 0;
+  padding: 16px 16px 16px 0;
+  margin-right: 16px;
+  border-right: 1px solid var(--hairline);
+}
+
+.daily-schedule__day:last-child {
+  border-right: none;
+  margin-right: 0;
+  padding-right: 0;
+}
+
+.daily-schedule__day-head {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  margin-bottom: 4px;
+}
+
+.daily-schedule__month {
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--brand-terracotta);
+}
+
+.daily-schedule__num {
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 600;
+  color: var(--label-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+.daily-schedule__weekday {
+  font-size: 13px;
+  color: var(--label-secondary);
+}
+
+.daily-schedule__summary {
+  margin: 0 0 12px;
+  font-size: 13px;
+  color: var(--label-secondary);
+}
+
+.daily-schedule__tasks {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.daily-schedule__task {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding-left: 10px;
+  border-left: 2px solid var(--brand-pine);
+}
+
+.daily-schedule__task-name {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--label-primary);
+  line-height: 1.3;
+}
+
+.daily-schedule__task-pet,
+.daily-schedule__task-meta {
+  font-size: 12.5px;
+  color: var(--label-secondary);
+}
+
+/* --- Comments: Instagram / Twitter Style (No box per comment) --- */
+.ig-comment-list {
+  list-style: none;
+  margin: 0 0 var(--space-3);
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.ig-comment {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--hairline);
+}
+
+.ig-comment:last-child {
+  border-bottom: none;
+}
+
+.ig-comment__content {
+  min-width: 0;
+  flex: 1;
+}
+
+.ig-comment__meta {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 6px;
+  margin-bottom: 3px;
+}
+
+.ig-comment__author {
+  font-size: 14.5px;
+  font-weight: 600;
+  color: var(--label-primary);
+}
+
+.ig-comment__time {
+  font-size: 13px;
+  color: var(--label-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.ig-comment__body {
+  font-size: 15px;
+  line-height: 1.55;
+  color: var(--label-primary);
+}
+
+.ig-comment__body p {
+  margin: 0;
+}
+
+.ig-comment__body p + p {
+  margin-top: 6px;
+}
+
+.ig-comment__actions {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-top: 6px;
+}
+
+.ig-comment__action-form {
+  display: inline;
+  margin: 0;
+}
+
+.ig-comment__action-link {
+  background: none;
+  border: none;
+  padding: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--label-secondary);
+  cursor: pointer;
+  text-decoration: none;
+}
+
+.ig-comment__action-link:hover {
+  color: var(--label-primary);
+  text-decoration: underline;
+}
+
+.ig-comment__action-link--danger:hover {
+  color: var(--status-danger);
+}
+
+/* Inline Composer: avatar + input + Comment button */
+.ig-composer {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--hairline);
+}
+
+.ig-composer__avatar {
+  margin-top: 4px;
+}
+
+.ig-composer__form {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.ig-composer__input {
+  flex: 1;
+  min-width: 0;
+  min-height: 42px;
+  padding: 10px 14px;
+  border: 1px solid var(--border-control);
+  border-radius: var(--radius-control);
+  background-color: var(--bg-surface);
+  color: var(--label-primary);
+  font-family: var(--font-text);
+  font-size: 15px;
+  line-height: 1.4;
+  resize: vertical;
+  transition: border-color var(--dur-fast) var(--ease-apple), box-shadow var(--dur-fast) var(--ease-apple);
+}
+
+.ig-composer__input:focus {
+  outline: none;
+  border-color: var(--accent-primary);
+  box-shadow: 0 0 0 3px var(--brand-pine-ring);
+}
+
+.ig-composer__btn {
+  min-height: 42px;
+  flex-shrink: 0;
+}
+
+/* --- Sticky Right Airbnb Reserve Panel (The ONE raised white surface) --- */
+.post-detail-rail {
+  position: sticky;
+  top: 84px;
+}
+
+.post-action-sheet {
+  padding: 24px;
+  border-radius: var(--radius-photo);
+  background-color: var(--bg-surface);
+  border: 1px solid var(--hairline);
+  box-shadow: var(--shadow-raised);
+}
+
+.post-action-sheet__price-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--hairline);
+}
+
+/* Nothing below the price (e.g. the owner's open post with no offers yet): no dangling divider. */
+.post-action-sheet__price-row:last-child {
+  padding-bottom: 0;
+  border-bottom: none;
+}
+
+.post-action-sheet__price {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 26px;
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  color: var(--label-primary);
+}
+
+.post-rail-block {
+  padding-top: 18px;
+  margin-top: 18px;
+  border-top: 1px solid var(--hairline);
+}
+
+.post-action-sheet__price-row + .post-rail-block {
+  margin-top: 0;
+  border-top: none;
+}
+
+.post-rail-heading {
+  margin: 0 0 12px;
+  font-family: var(--font-text);
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--label-primary);
+}
+
+.post-rail-booking-price {
+  margin: 0 0 6px;
+  font-size: 15px;
+  color: var(--label-primary);
+}
+
+.post-rail-status {
+  margin: 0 0 12px;
+  font-size: 15px;
+  color: var(--label-primary);
+}
+
+.post-rail-stars {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin: 0 0 6px;
+}
+
+.post-rail-star-icon {
+  width: 14px;
+  height: 14px;
+  color: var(--brand-honey);
+  flex-shrink: 0;
+}
+
+.post-rail-note {
+  margin: 12px 0 0;
+}
+
+.post-rail-stack-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.post-rail-stack-actions form {
+  margin: 0;
+  width: 100%;
+}
+
+/* Offers inside sticky panel — clean hairline rows (NO nested cards/boxes) */
+.post-offer-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.post-offer-row {
+  padding: 14px 0;
+  border-bottom: 1px solid var(--hairline);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.post-offer-row:first-child {
+  padding-top: 0;
+}
+
+.post-offer-row:last-child {
+  border-bottom: none;
+  padding-bottom: 0;
+}
+
+.post-offer-row__head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.post-offer-row__sitter {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.post-offer-row__identity {
+  min-width: 0;
+}
+
+/* Inline flow (not flex) so the comma after the name hugs it instead of floating as its own item. */
+.post-offer-row__name-line {
+  font-size: 14.5px;
+  line-height: 1.35;
+}
+
+.post-offer-row__name-line .post-offer-row__rating {
+  margin-left: 2px;
+  vertical-align: -1px;
+}
+
+.post-offer-row__name-line a {
+  color: var(--label-primary);
+}
+
+.post-offer-row__rating {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 12.5px;
+  color: var(--label-secondary);
+}
+
+.post-offer-row__amount {
+  flex-shrink: 0;
+  font-size: 15px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--label-primary);
+}
+
+/* Clamped to 2 lines by read_more_controller.js (.read-more__content.is-clamped), with "See more". */
+.post-offer-row__message {
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--label-secondary);
+}
+
+.post-offer-row__message p {
+  margin: 0;
+}
+
+/* The sitter's own words, so they read as a quote. Kept in CSS so the stored text is untouched. */
+.post-offer-row__message {
+  quotes: "\201C" "\201D";
+}
+
+.post-offer-row__message p:first-child::before {
+  content: open-quote;
+}
+
+.post-offer-row__message p:last-child::after {
+  content: close-quote;
+}
+
+.post-offer-row__foot {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 2px;
+}
+
+.post-offer-row__status {
+  margin-left: auto;
+}
+
+.post-offer-row__actions {
+  display: flex;
+  gap: 8px;
+}
+
+.post-offer-row__actions form {
+  margin: 0;
+}
+
+/* Draft (private) post: one quiet note and the Publish button. */
+.post-rail-draft-note {
+  margin: 0 0 12px;
+  font-size: 14px;
+  line-height: var(--lh-sm);
+  color: var(--label-secondary);
+}
+
+.post-rail-block--draft form {
+  margin: 0;
+}
+
+/* --- Mobile Sticky Bottom Bar --- */
+.post-mobile-bar {
+  display: none;
+}
+
+/* --- Styled Confirmation Modal (<dialog>) --- */
+.pw-modal {
+  padding: 0;
+  border: none;
+  border-radius: var(--radius-photo);
+  background-color: var(--bg-surface);
+  color: var(--label-primary);
+  box-shadow: var(--shadow-popover);
+  max-width: 420px;
+  width: calc(100% - 32px);
+}
+
+.pw-modal::backdrop {
+  background-color: var(--bg-scrim);
+  backdrop-filter: blur(4px);
+}
+
+.pw-modal__panel {
+  padding: 24px;
+}
+
+.pw-modal__head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+
+.pw-modal__title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 600;
+  color: var(--label-primary);
+}
+
+.pw-modal__close {
+  background: none;
+  border: none;
+  padding: 4px;
+  border-radius: 8px;
+  color: var(--label-secondary);
+  cursor: pointer;
+}
+
+.pw-modal__close:hover {
+  background-color: var(--fill-subtle);
+  color: var(--label-primary);
+}
+
+.pw-modal__body {
+  margin: 0 0 20px;
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--label-secondary);
+}
+
+.pw-modal__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+/* ==========================================================================
+   Shared Hub Header & My Posts Horizontal Cards
+   ========================================================================== */
+
+.hub-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 16px;
+  margin-bottom: var(--space-4);
+}
+
+.hub-head__title {
+  margin: 0 0 4px;
+  font-family: var(--font-display);
+  font-size: var(--text-h1);
+  font-weight: 600;
+  line-height: var(--lh-h1);
+  letter-spacing: var(--ls-h1);
+  color: var(--label-primary);
+}
+
+.hub-head__sub {
+  margin: 0;
+  font-size: var(--text-body);
+  color: var(--label-secondary);
+}
+
+.hub-empty {
+  padding: var(--space-8) var(--space-3);
+  text-align: center;
+  max-width: 460px;
+  margin: 0 auto;
+}
+
+.hub-empty__title {
+  margin: var(--space-2) 0 8px;
+  font-size: var(--text-h2);
+}
+
+.hub-empty__copy {
+  margin: 0 0 var(--space-3);
+  color: var(--label-secondary);
+}
+
+.hub-empty__actions {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+}
+
+.my-posts-group {
+  margin-bottom: var(--space-6);
+}
+
+.my-posts-group__head {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin-bottom: var(--space-2);
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--hairline);
+}
+
+.my-posts-group__title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--text-h2);
+  font-weight: 600;
+  color: var(--label-primary);
+}
+
+.my-posts-group__count {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--label-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.my-posts-list {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.my-post-card.card {
+  position: relative;
+  display: grid;
+  grid-template-columns: 160px minmax(0, 1fr) auto;
+  gap: 20px;
+  align-items: center;
+  padding: 16px;
+  border-radius: var(--radius-photo);
+  background-color: var(--bg-surface);
+  border: 1px solid var(--hairline);
+  box-shadow: var(--shadow-raised);
+  transition: transform var(--dur-fast) var(--ease-apple), box-shadow var(--dur-fast) var(--ease-apple);
+}
+
+.my-post-card.card:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-card-hover);
+}
+
+.my-post-card__media {
+  width: 160px;
+  height: 160px;
+  border-radius: var(--radius-control);
+  overflow: hidden;
+  background-color: var(--bg-surface-secondary);
+  flex-shrink: 0;
+}
+
+.my-post-card__img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 30%;
+  display: block;
+}
+
+.my-post-card__placeholder {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--label-tertiary);
+}
+
+.my-post-card__body {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.my-post-card__top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+
+.my-post-card__badges {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.my-post-card__vis {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--label-secondary);
+}
+
+.my-post-card__price {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--label-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+.my-post-card__title {
+  margin: 0;
+  font-family: var(--font-text);
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--label-primary);
+}
+
+.my-post-card__link {
+  color: var(--label-primary);
+  text-decoration: none;
+}
+
+.my-post-card__link::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+
+.my-post-card__link:hover {
+  color: var(--accent-primary);
+  text-decoration: none;
+}
+
+.my-post-card__meta,
+.my-post-card__sub {
+  margin: 0;
+  font-size: 14px;
+  color: var(--label-secondary);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 6px;
+}
+
+.my-post-card__stat {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 8px;
+  padding-left: 20px;
+  border-left: 1px solid var(--hairline);
+  min-width: 144px;
+  text-align: right;
+}
+
+.my-post-card__stat-num {
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 1.1;
+  color: var(--label-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+.my-post-card__stat-empty {
+  font-size: 13px;
+  color: var(--label-secondary);
+}
+
+.my-post-card__avatar-stack {
+  display: flex;
+  align-items: center;
+}
+
+.my-post-card__stacked-avatar {
+  margin-left: -8px;
+  border: 2px solid var(--bg-surface);
+}
+
+.my-post-card__stacked-avatar:first-child {
+  margin-left: 0;
+}
+
+.my-post-card__stat-copy {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 1px;
+}
+
+.my-post-card__stat-label {
+  font-size: 12px;
+  color: var(--label-secondary);
+}
+
+.my-post-card__stat-name {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--label-primary);
+}
+
+/* ==========================================================================
+   Care Timeline Page (/posts/:id/timeline)
+   ========================================================================== */
+
+.timeline-shell {
+  max-width: 820px;
+  margin: 0 auto;
+  padding: 0 0 var(--space-8);
+}
+
+.timeline-header {
+  margin-bottom: var(--space-4);
+}
+
+.timeline-header__title {
+  margin: 14px 0 6px;
+  font-family: var(--font-display);
+  font-size: var(--text-h1);
+  font-weight: 600;
+  color: var(--label-primary);
+}
+
+.timeline-header__sub {
+  margin: 0;
+  font-size: 15px;
+  color: var(--label-secondary);
+}
+
+.timeline-days {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.timeline-day-card {
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--hairline);
+}
+
+.timeline-day-card__head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.timeline-day-card__date {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--text-h2);
+  font-weight: 600;
+  color: var(--label-primary);
+}
+
+.timeline-progress-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 20px;
+}
+
+.timeline-progress-pill {
+  margin: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 12px;
+  border-radius: var(--radius-pill);
+  background-color: var(--bg-surface-secondary);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  color: var(--label-primary);
+}
+
+.timeline-progress-pill__dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background-color: var(--brand-pine);
+  flex-shrink: 0;
+}
+
+.timeline-rail {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.timeline-entry {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  padding-bottom: 20px;
+}
+
+.timeline-entry:last-child {
+  padding-bottom: 0;
+}
+
+.timeline-entry:not(:last-child)::before {
+  content: "";
+  position: absolute;
+  left: 11px;
+  top: 26px;
+  bottom: 0;
+  width: 2px;
+  background-color: var(--hairline);
+}
+
+.timeline-entry__marker {
+  position: relative;
+  z-index: 1;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background-color: var(--status-booked-bg);
+  color: var(--status-booked-text);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+.timeline-entry__marker svg {
+  width: 13px;
+  height: 13px;
+}
+
+.timeline-entry__body {
+  min-width: 0;
+  flex: 1;
+}
+
+.timeline-entry__title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--label-primary);
+  line-height: 1.45;
+}
+
+.timeline-entry__note {
+  margin-top: 4px;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--label-secondary);
+}
+
+.timeline-entry__note p {
+  margin: 0;
+}
+
+/* --- Responsive Post Detail & My Posts --- */
+@media (max-width: 980px) {
+  .post-detail-grid {
+    grid-template-columns: 1fr;
+    gap: var(--space-4);
+  }
+
+  .post-detail-rail {
+    position: static;
+  }
+}
+
+/* Phones: several photos side by side would each be tiny, so they become a
+   swipeable strip at one shared height, sized so the widest photo still fits
+   on screen with the next one peeking in. Each tile keeps its own ratio. */
+@media (max-width: 640px) {
+  .post-gallery {
+    --gallery-max-h: min(420px, 58vh);
+  }
+
+  .post-gallery:has(.post-gallery__tile + .post-gallery__tile) {
+    width: 100%;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+    overscroll-behavior-x: contain;
+  }
+
+  .post-gallery:has(.post-gallery__tile + .post-gallery__tile)::-webkit-scrollbar {
+    display: none;
+  }
+
+  .post-gallery:has(.post-gallery__tile + .post-gallery__tile) .post-gallery__tile {
+    flex: none;
+    width: auto;
+    height: min(var(--gallery-max-h), calc(84vw / var(--ratio-max, 1.3333)));
+    scroll-snap-align: start;
+  }
+}
+
+@media (max-width: 768px) {
+  .post-detail-shell {
+    padding-bottom: 96px;
+  }
+
+  .post-mobile-bar {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 900;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 16px;
+    background-color: var(--bg-surface);
+    border-top: 1px solid var(--hairline);
+    box-shadow: 0 -4px 16px rgba(28, 27, 25, 0.08);
+  }
+
+  .post-mobile-bar__price {
+    display: flex;
+    flex-direction: column;
+    line-height: 1.2;
+  }
+
+  .post-mobile-bar__price strong {
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--label-primary);
+  }
+
+  .post-mobile-bar__price span {
+    font-size: 12.5px;
+    color: var(--label-secondary);
+  }
+
+  .my-post-card.card {
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+
+  .my-post-card__media {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 16 / 10;
+  }
+
+  .my-post-card__stat {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    padding-left: 0;
+    padding-top: 12px;
+    border-left: none;
+    border-top: 1px solid var(--hairline);
+    min-width: 0;
+    text-align: left;
+  }
+
+  .my-post-card__stat-copy {
+    align-items: flex-start;
+  }
+}
+
+@media (max-width: 560px) {
+  .care-routine-row__main {
+    flex-wrap: wrap;
+  }
+
+  .care-routine-row__right {
+    width: 100%;
+    flex-direction: row;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 10px;
+    padding-left: 50px;
+    text-align: left;
+  }
+
+  .ig-composer__form {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}

@@ -1,0 +1,33 @@
+<%# Issue #33: the friend button on someone else's profile. Hidden on your own profile. %>
+<%# Once you're friends it reads "Friends ▾", like Instagram's "Following": Remove friend lives in its menu. %>
+<% if current_account && current_account != account %>
+  <div class="profile-friend-actions" id="friend-actions">
+    <% if friendship.nil? %>
+      <%= button_to friendships_path, params: { addressee_id: account.id }, class: "pf-btn pf-btn--primary friend-btn" do %><%= lucide_icon("plus", css_class: "friend-btn__icon") %>Add friend<% end %>
+    <% elsif friendship.accepted? %>
+      <div class="pf-menu friend-menu" data-controller="dropdown">
+        <button type="button"
+                class="pf-btn pf-btn--secondary friend-btn"
+                aria-haspopup="true"
+                aria-expanded="false"
+                data-dropdown-target="toggle"
+                data-action="click->dropdown#toggle">
+          <%= lucide_icon("check", css_class: "friend-btn__icon") %>
+          <span>Friends</span>
+          <%= lucide_icon("chevron-down", css_class: "friend-btn__chevron") %>
+        </button>
+        <div class="pf-menu__popover" data-dropdown-target="menu">
+          <%= button_to friendship_path(friendship, from: "profile"), method: :delete,
+                        class: "pf-menu__item pf-menu__item--danger",
+                        form: { data: { turbo_confirm: "Remove #{account.name} as a friend?" } } do %><%= lucide_icon("x", css_class: "pf-menu__icon") %>Remove friend<% end %>
+        </div>
+      </div>
+    <% elsif friendship.requester_id == current_account.id %>
+      <span class="pf-btn pf-btn--secondary friend-btn friend-btn--static" role="status">
+        <%= lucide_icon("clock", css_class: "friend-btn__icon") %>Request sent
+      </span>
+    <% else %>
+      <%= button_to friendship_path(friendship), method: :patch, class: "pf-btn pf-btn--primary friend-btn" do %><%= lucide_icon("check", css_class: "friend-btn__icon") %>Accept friend request<% end %>
+    <% end %>
+  </div>
+<% end %>

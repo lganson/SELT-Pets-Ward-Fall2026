@@ -1,0 +1,21 @@
+<%= turbo_frame_tag "browse_page_#{@page}", class: "browse-next-frame" do %>
+  <% if @posts.any? %>
+    <div class="browse-grid browse-grid--continuation">
+      <% @posts.each do |post| %>
+        <%= render "shared/post_card", post: post %>
+      <% end %>
+    </div>
+  <% end %>
+
+  <% if @next_page %>
+    <% next_params = @filters.merge(q: @query.presence, page: @next_page).compact_blank %>
+    <%= turbo_frame_tag "browse_page_#{@next_page}",
+                        src: browse_path(next_params),
+                        loading: :lazy,
+                        class: "browse-next-frame" do %>
+      <div class="browse-load-more">
+        <%= link_to "Load more requests", browse_path(next_params), class: "btn btn-sm btn-outline-secondary" %>
+      </div>
+    <% end %>
+  <% end %>
+<% end %>

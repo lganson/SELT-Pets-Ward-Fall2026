@@ -1,0 +1,114 @@
+<%# Shared pet form. Uses a side-by-side layout on new pets to configure optional care tasks beside pet details. %>
+<%= form_with model: pet, local: true do |f| %>
+  <% pet_fields = capture do %>
+    <% if pet.errors.any? %>
+      <div id="error_explanation">
+        <p><%= pluralize(pet.errors.count, "error") %> prohibited this pet from being saved:</p>
+        <ul>
+          <% pet.errors.full_messages.each do |message| %>
+            <li><%= message %></li>
+          <% end %>
+        </ul>
+      </div>
+    <% end %>
+
+    <div class="form-group">
+      <%= f.label :name, "Name", class: "form-label" %>
+      <%= f.text_field :name, class: "form-control" %>
+    </div>
+
+    <div class="form-group">
+      <%= f.label :species, "Species", class: "form-label" %>
+      <%= f.text_field :species, class: "form-control", placeholder: "e.g. Cat, Dog" %>
+    </div>
+
+    <div class="form-row">
+      <div class="form-group form-col">
+        <%= f.label :breed, "Breed", class: "form-label" %>
+        <%= f.text_field :breed, class: "form-control" %>
+      </div>
+
+      <div class="form-group form-col">
+        <%= f.label :age, "Age (years)", class: "form-label" %>
+        <%= f.number_field :age, class: "form-control", min: 0 %>
+      </div>
+    </div>
+
+    <%= render "shared/photo_upload",
+               f: f,
+               attribute: :photo,
+               label_text: "Pet photo",
+               accept: Pet::PHOTO_CONTENT_TYPES.join(","),
+               hint: "JPG, PNG, or WebP, up to 5 MB · Shown on your pet profile and posts.",
+               existing_photo: (pet_has_persisted_photo?(pet) ? pet.photo : nil),
+               existing_alt: "Photo of #{pet.name}",
+               remove_attribute: (pet_has_persisted_photo?(pet) ? :remove_photo : nil) %>
+
+    <div class="form-group">
+      <%= f.label :care_notes, "Care notes", class: "form-label" %>
+      <%= f.text_area :care_notes, class: "form-control", rows: 4, placeholder: "Feeding, walks, medication, quirks..." %>
+    </div>
+
+    <div class="form-group">
+      <%= f.submit pet.new_record? ? "Add pet" : "Save pet", class: "btn btn-primary btn-block" %>
+    </div>
+  <% end %>
+
+  <% if pet.new_record? %>
+    <div class="two-column-layout" data-controller="care-task-builder" data-care-task-builder-scope-value="pet">
+      <div class="card">
+        <h2 class="card-title">Add a Pet</h2>
+        <%= pet_fields %>
+        <div class="auth-footer auth-footer--actions">
+          <%= link_to "Back to My Pets", pets_path, class: "btn btn-sm btn-outline-secondary" %>
+        </div>
+      </div>
+
+      <div class="card care-tasks-panel care-tasks-section">
+        <h2>Care Routine (Optional)</h2>
+        <p class="text-muted small">Add recurring care tasks for this pet now, or configure them later from the pet profile.</p>
+
+        <% submitted_inline = @submitted_inline_tasks || [] %>
+        <% submitted_new_task = @submitted_new_care_task || CareTask.new %>
+
+        <div id="attached-care-tasks-container">
+          <%= tag.p "No care tasks added yet.",
+                    id: "no-care-tasks-msg",
+                    class: "text-muted",
+                    style: ("display: none;" if submitted_inline.any?),
+                    data: { care_task_builder_target: "emptyNotice" } %>
+          <ul class="care-task-list" id="care-tasks-list" data-care-task-builder-target="taskList">
+            <% submitted_inline.each do |task| %>
+              <%= render "care_tasks/card", task: task, show_pet: true, pet_badge_name: pet.name, client_remove: true do %>
+                <%= hidden_field_tag "pet[new_care_tasks][][name]", task.name, id: nil %>
+                <%= hidden_field_tag "pet[new_care_tasks][][times_per_day]", task.times_per_day, id: nil %>
+                <%= hidden_field_tag "pet[new_care_tasks][][duration]", task.duration, id: nil %>
+                <%= hidden_field_tag "pet[new_care_tasks][][notes]", task.notes, id: nil %>
+                <% task.days_of_week.each do |day| %>
+                  <%= hidden_field_tag "pet[new_care_tasks][][days_of_week][]", day, id: nil %>
+                <% end %>
+              <% end %>
+            <% end %>
+          </ul>
+        </div>
+
+        <div class="subcard">
+          <h3 class="subcard-title">Add Care Task</h3>
+
+          <%= f.fields_for :new_care_task, submitted_new_task do |cf| %>
+            <%= render "care_tasks/fields",
+                       f: cf,
+                       name_label: "Task Name",
+                       id_prefix: "new_pet_care_task",
+                       day_id_prefix: "new_pet_care_task_day",
+                       stimulus_targets: true %>
+          <% end %>
+
+          <button type="button" class="btn btn-secondary btn-sm" data-action="click->care-task-builder#addNewTask">Add Care Task</button>
+        </div>
+      </div>
+    </div>
+  <% else %>
+    <%= pet_fields %>
+  <% end %>
+<% end %>

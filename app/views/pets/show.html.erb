@@ -1,0 +1,108 @@
+<%# A single pet's page, visible to its owner and, since issue #49, its accepted co-managers. %>
+<%# policy(...) is Pundit's view helper: https://github.com/varvet/pundit#policies %>
+<% owner = policy(@pet).share? %>
+<div class="two-column-layout">
+  <div class="card pet-profile-card">
+    <div class="pet-profile-card__header<%= ' pet-profile-card__header--with-photo' if pet_has_persisted_photo?(@pet) %>">
+      <% if pet_has_persisted_photo?(@pet) %>
+        <%= image_tag @pet.photo, alt: "Photo of #{@pet.name}", class: "pet-profile-card__photo" %>
+      <% end %>
+      <div>
+        <h1><%= @pet.name %></h1>
+        <p class="pet-profile-card__sub"><%= @pet.species %><%= " · #{@pet.breed}" if @pet.breed.present? %><%= " · #{pluralize(@pet.age, 'year')} old" if @pet.age.present? %></p>
+        <% unless owner %>
+          <% pet_owner = @pet.pet_owner_profile.account %>
+          <p class="text-muted small">Shared with you by <%= link_to_profile(pet_owner, pet_owner.name) %></p>
+        <% end %>
+      </div>
+    </div>
+
+    <div class="pet-profile-card__body">
+      <div class="info-box">
+        <p><strong>Species:</strong> <%= @pet.species %></p>
+        <% if @pet.breed.present? %>
+          <p><strong>Breed:</strong> <%= @pet.breed %> (<%= link_to "See breed photos", pet_images_path(q: @pet.breed) %>)</p>
+        <% end %>
+        <% if @pet.age.present? %>
+          <p><strong>Age:</strong> <%= pluralize(@pet.age, "year") %></p>
+        <% end %>
+        <p><strong>Care notes:</strong></p>
+        <%= simple_format(@pet.care_notes.presence || "None yet") %>
+      </div>
+
+      <div class="auth-footer auth-footer--actions">
+        <%= link_to "Edit pet", edit_pet_path(@pet), class: "btn btn-primary btn-sm" %>
+        <%= button_to "Remove pet", pet_path(@pet), method: :delete, class: "btn btn-sm btn-outline-danger",
+              form: { data: { turbo_confirm: "Remove #{@pet.name}? This can't be undone." } } %>
+        <%= link_to "Back to My Pets", pets_path, class: "btn btn-sm btn-outline-secondary" %>
+      </div>
+    </div>
+
+    <%# Issue #49: only the owner can share the pet or stop sharing it. %>
+    <% if owner %>
+      <div class="subcard pet-sharing">
+        <h3 class="subcard-title">Share <%= @pet.name %></h3>
+        <p class="text-muted small">Let a partner or family member help keep <%= @pet.name %>'s details up to date.</p>
+
+        <% shares = @pet.pet_collaborations.includes(:account).order(:created_at) %>
+        <% if shares.any? %>
+          <ul class="list-unstyled">
+            <% shares.each do |share| %>
+              <li>
+                <%= link_to_profile(share.account, share.account.name) %>
+                <span class="badge <%= share.accepted? ? "bg-success" : "bg-secondary" %>"><%= share.accepted? ? "Co-manager" : "Pending" %></span>
+                <%= button_to "Stop sharing", pet_collaboration_path(@pet, share), method: :delete,
+                      class: "btn btn-sm btn-link", form: { class: "d-inline" } %>
+              </li>
+            <% end %>
+          </ul>
+        <% end %>
+
+        <%# form_with without a model sends params[:email] at the top level:
+            https://guides.rubyonrails.org/v7.2/form_helpers.html#working-with-basic-forms %>
+        <%= form_with url: pet_collaborations_path(@pet), local: true do |f| %>
+          <div class="form-group">
+            <%= f.label :email, "Share with" %>
+            <%= f.email_field :email, class: "form-control", placeholder: "Their account email", required: true %>
+          </div>
+          <%= f.submit "Share pet", class: "btn btn-primary btn-sm" %>
+        <% end %>
+      </div>
+    <% end %>
+  </div>
+
+  <div class="card care-tasks-panel" id="pet-care-tasks-section">
+    <h2>Care Tasks & Daily Routine</h2>
+    <p class="text-muted small">Configure recurring care tasks for <%= @pet.name %>. These can be selected when drafting care request posts.</p>
+
+    <% persisted_tasks = @care_tasks || @pet.care_tasks.includes(:pet).order(:created_at, :id) %>
+    <% if persisted_tasks.any? %>
+      <ul class="care-task-list" id="pet-care-tasks-list">
+        <% persisted_tasks.each do |task| %>
+          <%= render "care_tasks/card",
+                     task: task,
+                     show_pet: true,
+                     edit_url: (edit_pet_care_task_path(@pet, task) if owner),
+                     remove_url: (pet_care_task_path(@pet, task) if owner) %>
+        <% end %>
+      </ul>
+    <% else %>
+      <p class="text-muted" id="no-pet-care-tasks">No care tasks added yet.</p>
+    <% end %>
+
+    <%# Care tasks are still managed by the owner only (PetCareTasksController). %>
+    <% if owner %>
+    <div class="subcard">
+      <h3 class="subcard-title">Add Care Task</h3>
+      <% care_task_form = @care_task || CareTask.new %>
+      <%= form_with model: [@pet, care_task_form], url: pet_care_tasks_path(@pet), local: true do |f| %>
+        <%= render "care_tasks/fields", f: f, day_id_prefix: "pet_care_task_day" %>
+
+        <div class="form-group">
+          <%= f.submit "Add Care Task", class: "btn btn-primary btn-sm" %>
+        </div>
+      <% end %>
+    </div>
+    <% end %>
+  </div>
+</div>

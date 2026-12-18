@@ -1,0 +1,48 @@
+<%# "Friends with ..." under the name, like Instagram's "Followed by". Expects local: mutual_friends (Accounts). %>
+<%# Names the first two; the rest sit behind "+N more", which opens a dialog listing everyone. %>
+<% if mutual_friends.any? %>
+  <% named = mutual_friends.first(2) %>
+  <% hidden_count = mutual_friends.size - named.size %>
+  <div class="mutual-friends" data-controller="modal">
+    <span class="mutual-friends__faces">
+      <% mutual_friends.first(3).each do |friend| %>
+        <%= link_to_avatar(friend, size: :xs, css_class: "mutual-friends__face", link_class: "user-avatar-link mutual-friends__face-link") %>
+      <% end %>
+    </span>
+    <%# "Liam", "Liam and Sofia", or "Liam, Sofia +3 more" %>
+    <% name_links = named.map { |friend| link_to friend.first_name, public_profile_path(friend), class: "mutual-friends__name" } %>
+    <p class="mutual-friends__text">
+      Friends with <%= safe_join(name_links, hidden_count.positive? ? ", " : " and ") %>
+      <% if hidden_count.positive? %>
+        <button type="button" class="mutual-friends__more" data-action="click->modal#open">+<%= hidden_count %> more</button>
+      <% end %>
+    </p>
+
+    <% if hidden_count.positive? %>
+      <dialog class="pw-modal mutual-friends__dialog"
+              aria-labelledby="mutual-friends-title"
+              data-modal-target="dialog"
+              data-action="click->modal#backdropClick">
+        <div class="pw-modal__panel">
+          <div class="pw-modal__head">
+            <h3 id="mutual-friends-title" class="pw-modal__title">Mutual friends</h3>
+            <button type="button" class="pw-modal__close" aria-label="Close" data-action="click->modal#close">
+              <%= lucide_icon("x", css_class: "ui-icon") %>
+            </button>
+          </div>
+          <ul class="mutual-list">
+            <% mutual_friends.each do |friend| %>
+              <li>
+                <%= link_to public_profile_path(friend), class: "mutual-list__row" do %>
+                  <%= render_avatar(friend, size: :md) %>
+                  <span class="mutual-list__name"><%= friend.name %></span>
+                  <%= lucide_icon("chevron-right", css_class: "mutual-list__chevron") %>
+                <% end %>
+              </li>
+            <% end %>
+          </ul>
+        </div>
+      </dialog>
+    <% end %>
+  </div>
+<% end %>

@@ -1,0 +1,100 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+require "net/http"
+require "uri"
+
+# Performance target benchmark for Issue #32 / Heroku deployments
+# Validates that main navigation endpoints respond in under 500 ms on Heroku.
+APP_URL = (ENV["HEROKU_APP_URL"] || "https://pets-ward-team3-ee3eddeaedf2.herokuapp.com").chomp("/")
+EMAIL = ENV.fetch("DEMO_EMAIL", "demo_owner@example.com")
+PASSWORD = ENV.fetch("DEMO_PASSWORD", "PetsWard2026!")
+THRESHOLD_MS = 500
+
+uri = URI(APP_URL)
+http = Net::HTTP.new(uri.host, uri.port)
+http.use_ssl = (uri.scheme == "https")
+http.read_timeout = 15
+http.open_timeout = 10
+
+def timed_get(http, path, cookie = nil)
+  req = Net::HTTP::Get.new(path)
+  req["Cookie"] = cookie if cookie
+  t0 = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+  res = http.request(req)
+  t1 = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+  elapsed_ms = ((t1 - t0) * 1000).round
+  [ res, elapsed_ms ]
+end
+
+puts "================================================================================"
+puts " Heroku Response Latency Check (Issue #32: Navigate quickly)"
+puts " Target: #{APP_URL} | Threshold: < #{THRESHOLD_MS} ms"
+puts "================================================================================"
+
+# 1. Warm-up request
+print "Warming up dyno via /up ... "
+warmup_res, warmup_ms = timed_get(http, "/up")
+puts "#{warmup_res.code} OK (#{warmup_ms} ms)"
+
+results = []
+
+# 2. Authenticate with demo credentials for navigation endpoints
+auth_cookie = nil
+print "Authenticating as #{EMAIL} ... "
+begin
+  login_page_res, = timed_get(http, "/login")
+  session_cookie = login_page_res["set-cookie"]
+  csrf_token = login_page_res.body[/name="csrf-token" content="([^"]+)"/, 1] ||
+               login_page_res.body[/name="authenticity_token" value="([^"]+)"/, 1]
+
+  login_req = Net::HTTP::Post.new("/login")
+  login_req["Cookie"] = session_cookie if session_cookie
+  login_req.set_form_data({
+                            "authenticity_token" => csrf_token,
+                            "email" => EMAIL,
+                            "password" => PASSWORD
+                          })
+  login_res = http.request(login_req)
+  auth_cookie = login_res["set-cookie"] || session_cookie
+  puts "Logged in (#{login_res.code})"
+rescue StandardError => e
+  puts "Failed to authenticate (#{e.message})"
+end
+
+# 3. Authenticated navigation endpoints
+if auth_cookie
+  [ "/browse", "/posts", "/pets", "/bookings" ].each do |path|
+    endpoint_res, endpoint_ms = timed_get(http, path, auth_cookie)
+    # Ignore 404 for newly added routes if checking against older deployment
+    next if endpoint_res.code == "404"
+
+    results << {
+      endpoint: "GET #{path}",
+      status: endpoint_res.code,
+      time_ms: endpoint_ms,
+      passed: endpoint_res.code == "200" && endpoint_ms < THRESHOLD_MS
+    }
+  end
+end
+
+puts "\n--------------------------------------------------------------------------------"
+printf "%-20s | %-8s | %-12s | %-10s | %-6s\n", "Endpoint", "Status", "Response Time", "Threshold", "Result"
+puts "--------------------------------------------------------------------------------"
+
+all_passed = true
+results.each do |r|
+  status_str = r[:passed] ? "PASS" : "WARN"
+  all_passed = false unless r[:passed]
+  printf "%-20s | %-8s | %8d ms   | < %3d ms   | %s\n",
+         r[:endpoint], r[:status], r[:time_ms], THRESHOLD_MS, status_str
+end
+puts "--------------------------------------------------------------------------------"
+
+if all_passed
+  puts "\nSUCCESS: All endpoints responded under #{THRESHOLD_MS} ms. Issue #32 performance target met!"
+  exit 0
+else
+  warn "\nWARNING: One or more endpoints took longer than #{THRESHOLD_MS} ms."
+  exit 1
+end

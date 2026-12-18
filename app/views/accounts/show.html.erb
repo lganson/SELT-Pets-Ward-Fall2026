@@ -1,0 +1,142 @@
+<div class="hig-page">
+  <header class="account-hero">
+    <span class="sr-only">Welcome to Pets-Ward</span>
+    <div class="account-hero__identity">
+      <div class="account-avatar" aria-hidden="true">
+        <% if account_has_persisted_avatar?(@account) %>
+          <%= image_tag @account.avatar, alt: "", class: "account-avatar__img" %>
+        <% else %>
+          <span class="account-avatar__initials"><%= account_initials(@account) %></span>
+        <% end %>
+      </div>
+      <div class="account-hero__copy">
+        <h1 class="account-hero__name"><%= @account.name.presence || @account.first_name %></h1>
+        <% if @account.visible_to?(current_account, :email) %>
+          <p class="account-hero__email"><%= @account.email %></p>
+        <% end %>
+      </div>
+    </div>
+
+    <div class="account-hero__actions">
+      <%= link_to "Edit Profile", edit_account_path(@account), class: "btn btn-primary btn-sm" %>
+      <%= link_to "View my public profile", public_profile_path(@account), class: "btn btn-secondary btn-sm" %>
+    </div>
+  </header>
+
+  <section class="hig-section" aria-labelledby="account-info-heading">
+    <div class="hig-section__head">
+      <h2 id="account-info-heading" class="hig-section__title">Account Information</h2>
+    </div>
+
+    <div class="hig-group">
+      <div class="hig-row hig-row--kv">
+        <span class="hig-row__label">First Name</span>
+        <span class="hig-row__value"><%= @account.first_name %></span>
+      </div>
+
+      <div class="hig-row hig-row--kv">
+        <span class="hig-row__label">Last Name</span>
+        <span class="hig-row__value"><%= @account.last_name %></span>
+      </div>
+
+      <% if @account.visible_to?(current_account, :email) %>
+        <div class="hig-row hig-row--kv">
+          <span class="hig-row__label">Email</span>
+          <span class="hig-row__value"><%= @account.email %></span>
+        </div>
+      <% end %>
+
+      <% if @account.visible_to?(current_account, :phone) %>
+        <div class="hig-row hig-row--kv">
+          <span class="hig-row__label">Phone</span>
+          <% if @account.phone_number.present? %>
+            <span class="hig-row__value"><%= @account.phone_number %></span>
+          <% else %>
+            <span class="hig-row__value hig-row__value--muted">Not provided</span>
+          <% end %>
+        </div>
+      <% end %>
+
+      <% if @account.visible_to?(current_account, :address) && @account.address.present? %>
+        <div class="hig-row hig-row--kv">
+          <span class="hig-row__label">Address</span>
+          <span class="hig-row__value"><%= @account.address %></span>
+        </div>
+      <% end %>
+
+      <div class="hig-row hig-row--kv">
+        <span class="hig-row__label">Privacy Level</span>
+        <span class="hig-row__value"><%= @account.privacy_level.to_s.capitalize %></span>
+      </div>
+    </div>
+  </section>
+
+  <section class="hig-section" aria-labelledby="active-profiles-heading">
+    <div class="hig-section__head">
+      <h2 id="active-profiles-heading" class="hig-section__title">Active Profiles</h2>
+      <%= link_to "Manage roles", profile_path, class: "hig-section__action" %>
+    </div>
+
+    <div class="hig-group">
+      <% if @account.pet_owner_profile.present? %>
+        <%= link_to pets_path, class: "hig-row hig-row--interactive hig-row--has-glyph" do %>
+          <div class="hig-row__leading">
+            <span class="hig-row__glyph-badge" aria-hidden="true"><%= lucide_icon("paw", css_class: "ui-icon") %></span>
+            <div class="hig-row__copy">
+              <span class="hig-row__title">Pet Owner Profile</span>
+              <span class="hig-row__sub">Register your pets and post care requests.</span>
+            </div>
+          </div>
+          <%= lucide_icon("chevron-right", css_class: "hig-chevron") %>
+        <% end %>
+      <% end %>
+
+      <% if @account.caretaker_profile.present? %>
+        <%= link_to sitter_schedule_path, class: "hig-row hig-row--interactive hig-row--has-glyph" do %>
+          <div class="hig-row__leading">
+            <span class="hig-row__glyph-badge hig-row__glyph-badge--warm" aria-hidden="true"><%= lucide_icon("heart", css_class: "ui-icon") %></span>
+            <div class="hig-row__copy">
+              <span class="hig-row__title">Pet Caretaker Profile</span>
+              <span class="hig-row__sub">Browse care requests, send offers, and manage your schedule.</span>
+            </div>
+          </div>
+          <%= lucide_icon("chevron-right", css_class: "hig-chevron") %>
+        <% end %>
+      <% end %>
+
+      <% if @account.pet_owner_profile.blank? && @account.caretaker_profile.blank? %>
+        <%= link_to profile_path, class: "hig-row hig-row--interactive" do %>
+          <div class="hig-row__copy">
+            <span class="hig-row__title">Set up a role</span>
+            <span class="hig-row__sub">Activate a Pet Owner or Pet Caretaker profile to get started.</span>
+          </div>
+          <%= lucide_icon("chevron-right", css_class: "hig-chevron") %>
+        <% end %>
+      <% end %>
+    </div>
+  </section>
+
+  <section class="hig-section" aria-labelledby="preferences-heading">
+    <div class="hig-section__head">
+      <h2 id="preferences-heading" class="hig-section__title">Preferences</h2>
+    </div>
+
+    <div class="hig-group">
+      <div class="hig-row hig-row--toggle" data-controller="theme">
+        <div class="hig-row__copy">
+          <span class="hig-row__title" id="appearance-label">Appearance</span>
+          <span class="hig-row__sub" data-theme-target="status">Switch between light and dark mode</span>
+        </div>
+        <button type="button"
+                class="hig-switch"
+                role="switch"
+                aria-labelledby="appearance-label"
+                aria-checked="false"
+                data-theme-target="button"
+                data-action="click->theme#toggle">
+          <span class="hig-switch__thumb" aria-hidden="true"></span>
+        </button>
+      </div>
+    </div>
+  </section>
+</div>

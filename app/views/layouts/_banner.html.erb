@@ -1,0 +1,97 @@
+<%# Shared application banner rendered at the top of every page. %>
+<%# Provides warm sticky navigation, display wordmark, underline active state, avatar menu, and flash alerts. %>
+<%
+  ctrl = defined?(controller_name) ? controller_name : ""
+  # Someone else's post is something you found while browsing, so it keeps Browse active.
+  # Only your own posts (and their edit pages) belong under Owner Hub.
+  viewing_others_post = ctrl == "posts" && action_name == "show" && !@owns_post
+  browse_active = ctrl == "browse" || viewing_others_post
+  owner_hub_active = %w[pets posts pet_care_tasks].include?(ctrl) && !viewing_others_post
+  sitter_hub_active = %w[offers sitter_schedules].include?(ctrl)
+  bookings_active = ctrl == "bookings"
+  pet_tips_active = %w[chatbots pet_tips].include?(ctrl)
+  login_active = ctrl == "sessions"
+%>
+<header class="app-banner">
+  <div class="banner-inner">
+    <div class="banner-brand">
+      <a href="<%= defined?(root_path) ? root_path : "/" %>" aria-label="Petsward Home" class="banner-wordmark-link">
+        <span class="banner-wordmark">Petsward</span>
+      </a>
+    </div>
+
+    <nav class="banner-nav" aria-label="Primary navigation">
+    <% if respond_to?(:logged_in?) && logged_in? %>
+      <%= link_to "Browse", browse_path, class: "banner-nav-link#{' is-active' if browse_active}", aria: (browse_active ? { current: "page" } : {}) %>
+
+      <% if current_account.pet_owner_profile.present? %>
+        <div class="nav-dropdown" data-controller="dropdown" data-action="mouseenter->dropdown#onMouseEnter mouseleave->dropdown#onMouseLeave">
+          <button type="button" class="nav-dropdown-toggle banner-nav-link<%= ' is-active' if owner_hub_active %>" aria-haspopup="true" aria-expanded="false" data-dropdown-target="toggle" data-action="click->dropdown#toggle">
+            Owner Hub <span class="nav-dropdown-caret" aria-hidden="true">▾</span>
+          </button>
+          <div class="nav-dropdown-menu" data-dropdown-target="menu">
+            <%= link_to "My Pets", pets_path %>
+            <%= link_to "My Posts", posts_path %>
+          </div>
+        </div>
+      <% end %>
+
+      <% if current_account.caretaker_profile.present? %>
+        <div class="nav-dropdown" data-controller="dropdown" data-action="mouseenter->dropdown#onMouseEnter mouseleave->dropdown#onMouseLeave">
+          <button type="button" class="nav-dropdown-toggle banner-nav-link<%= ' is-active' if sitter_hub_active %>" aria-haspopup="true" aria-expanded="false" data-dropdown-target="toggle" data-action="click->dropdown#toggle">
+            Sitter Hub <span class="nav-dropdown-caret" aria-hidden="true">▾</span>
+          </button>
+          <div class="nav-dropdown-menu" data-dropdown-target="menu">
+            <%= link_to "My Offers", offers_path %>
+            <%= link_to "My Schedule", sitter_schedule_path %>
+          </div>
+        </div>
+      <% end %>
+
+      <%= link_to "My Bookings", bookings_path, class: "banner-nav-link#{' is-active' if bookings_active}", aria: (bookings_active ? { current: "page" } : {}) %>
+      <%# Issue #44 %>
+      <%= link_to "Pet Tips", chatbot_path, class: "banner-nav-link#{' is-active' if pet_tips_active}", aria: (pet_tips_active ? { current: "page" } : {}) %>
+
+      <div class="nav-dropdown nav-dropdown-user" data-controller="dropdown" data-action="mouseenter->dropdown#onMouseEnter mouseleave->dropdown#onMouseLeave">
+        <button type="button" class="nav-dropdown-toggle nav-user-pill" aria-haspopup="true" aria-expanded="false" data-dropdown-target="toggle" data-action="click->dropdown#toggle">
+          <span class="nav-avatar" aria-hidden="true">
+            <% if account_has_persisted_avatar?(current_account) %>
+              <%= image_tag current_account.avatar, alt: "", class: "nav-avatar__img" %>
+            <% else %>
+              <%= account_initials(current_account) %>
+            <% end %>
+          </span>
+          <span class="user-status sr-only">Logged in as <%= current_account.first_name %></span>
+          <span class="nav-user-name" aria-hidden="true"><%= current_account.first_name %></span>
+          <span class="nav-dropdown-caret" aria-hidden="true">▾</span>
+        </button>
+        <div class="nav-dropdown-menu nav-dropdown-menu-end" data-dropdown-target="menu">
+          <%= link_to "My Profile", profile_path %>
+          <%= link_to "Friends", friendships_path %>
+          <a href="<%= defined?(account_path) ? account_path : "/account" %>">My Account</a>
+          <div class="nav-dropdown-divider"></div>
+          <%= link_to "Log out", (defined?(logout_path) ? logout_path : "/logout"), method: :delete, data: { turbo_method: :delete }, class: "nav-dropdown-logout" %>
+        </div>
+      </div>
+    <% else %>
+      <%= link_to "Browse", browse_path, class: "banner-nav-link#{' is-active' if browse_active}", aria: (browse_active ? { current: "page" } : {}) %>
+
+      <a href="<%= defined?(login_path) ? login_path : "/login" %>" class="banner-nav-link<%= ' is-active' if login_active %>"<%= ' aria-current="page"' if login_active %>>Log in</a>
+      <a href="<%= defined?(signup_path) ? signup_path : "/signup" %>" class="banner-btn-outline">Sign up</a>
+    <% end %>
+    </nav>
+  </div>
+</header>
+
+<%# Flash message feedback %>
+<% if notice.present? %>
+  <div class="flash-container">
+    <div class="flash-notice" role="status"><%= notice %></div>
+  </div>
+<% end %>
+
+<% if alert.present? %>
+  <div class="flash-container">
+    <div class="flash-alert" role="alert"><%= alert %></div>
+  </div>
+<% end %>

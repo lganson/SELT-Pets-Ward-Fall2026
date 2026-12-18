@@ -1,0 +1,54 @@
+<%# Reusable welcoming photo upload dropzone with instant preview.
+    Locals: f (form builder), attribute (:image or :photo), label_text, accept, hint,
+            existing_photo (ActiveStorage attachment or nil), existing_alt (String), remove_attribute (optional symbol) %>
+<%
+  input_id = f.field_id(attribute)
+  has_existing = local_assigns[:existing_photo].present?
+%>
+<div class="form-group photo-upload" data-controller="photo-upload">
+  <%= f.label attribute, label_text, class: "form-label" %>
+
+  <% if has_existing %>
+    <div class="pet-photo-preview-row">
+      <%= image_tag existing_photo, alt: (local_assigns[:existing_alt] || "Current photo"), class: "pet-photo-preview__img" %>
+      <% if local_assigns[:remove_attribute].present? %>
+        <label class="pet-photo-remove-label">
+          <%= f.check_box remove_attribute %>
+          <span>Remove photo</span>
+        </label>
+      <% end %>
+    </div>
+  <% end %>
+
+  <div class="photo-dropzone"
+       data-photo-upload-target="zone"
+       data-action="click->photo-upload#browse dragover->photo-upload#dragOver dragleave->photo-upload#dragLeave drop->photo-upload#drop">
+    <%= f.file_field attribute,
+                     id: input_id,
+                     accept: accept,
+                     class: "photo-dropzone__input",
+                     data: { photo_upload_target: "input", action: "change->photo-upload#onSelect" } %>
+
+    <div class="photo-dropzone__empty" data-photo-upload-target="empty">
+      <span class="photo-dropzone__icon" aria-hidden="true">
+        <%= lucide_icon("camera", css_class: "ui-icon ui-icon--lg") %>
+      </span>
+      <p class="photo-dropzone__title">
+        <%= has_existing ? "Replace photo" : "Drop a photo here, or browse" %>
+      </p>
+      <p class="photo-dropzone__hint"><%= hint %></p>
+      <span class="btn btn-outline-secondary btn-sm photo-dropzone__btn">Choose photo</span>
+    </div>
+
+    <div class="photo-dropzone__preview" data-photo-upload-target="previewWrap" hidden>
+      <img alt="Selected photo preview" class="photo-dropzone__thumb" data-photo-upload-target="previewImg" hidden>
+      <div class="photo-dropzone__preview-meta">
+        <span class="photo-dropzone__filename" data-photo-upload-target="filename"></span>
+        <div class="photo-dropzone__preview-actions">
+          <button type="button" class="btn btn-outline-secondary btn-sm" data-action="click->photo-upload#browse">Change</button>
+          <button type="button" class="btn btn-ghost btn-sm" data-action="click->photo-upload#clear">Clear</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

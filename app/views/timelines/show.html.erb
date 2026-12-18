@@ -1,0 +1,58 @@
+<%# Issue #41: the care the sitter recorded on this booked post, a day at a time, newest first.
+    Locals set by TimelinesController#show: @post, @booking, @days (day => that day's task executions). %>
+<div class="timeline-shell" id="care-timeline">
+  <header class="timeline-header">
+    <div class="timeline-header__copy">
+      <%= link_to "Back to post", post_path(@post), class: "btn btn-sm btn-outline-secondary post-back-link" %>
+      <h1 class="timeline-header__title">Care timeline</h1>
+      <p class="timeline-header__sub"><%= @post.title %></p>
+    </div>
+  </header>
+
+  <% if @days.empty? %>
+    <div class="pf-empty-card timeline-empty-card">
+      <p class="pf-empty__copy" id="care-timeline-empty">No care has been recorded yet</p>
+    </div>
+  <% end %>
+
+  <div class="timeline-days">
+    <% @days.each do |day, executions| %>
+      <section class="timeline-day-card" id="timeline-day-<%= day.iso8601 %>">
+        <div class="timeline-day-card__head">
+          <h2 class="timeline-day-card__date"><%= day.strftime("%b %-d") %></h2>
+          <span class="badge"><%= pluralize(executions.size, "update") %></span>
+        </div>
+
+        <%# One pill per task, e.g. "Feed 1 of 2 done on Dec 20". %>
+        <div class="timeline-progress-strip">
+          <% executions.group_by(&:care_task).each do |task, task_executions| %>
+            <p class="timeline-progress-pill">
+              <span class="timeline-progress-pill__dot" aria-hidden="true"></span>
+              <strong><%= task.name %> <%= task_executions.size %> of <%= task.times_per_day %> done on <%= day.strftime("%b %-d") %></strong>
+            </p>
+          <% end %>
+        </div>
+
+        <ol class="timeline-rail">
+          <% executions.each do |execution| %>
+            <li class="timeline-entry">
+              <span class="timeline-entry__marker" aria-hidden="true">
+                <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M3.5 8.5 6.5 11.5 12.5 5"/>
+                </svg>
+              </span>
+              <div class="timeline-entry__body">
+                <p class="timeline-entry__title"><%= execution.timeline_text %></p>
+                <% if execution.note.present? %>
+                  <div class="timeline-entry__note">
+                    <%= simple_format(execution.note) %>
+                  </div>
+                <% end %>
+              </div>
+            </li>
+          <% end %>
+        </ol>
+      </section>
+    <% end %>
+  </div>
+</div>

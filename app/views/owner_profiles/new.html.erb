@@ -1,0 +1,15 @@
+<%# Form to create a pet-owner profile.
+    Source: https://guides.rubyonrails.org/v7.2/form_helpers.html#dealing-with-multiple-models-in-one-form
+%>
+<div class="card confirm-card">
+  <h1>Create Owner Profile</h1>
+
+  <%= form_with model: @pet_owner_profile, url: owner_profile_path, method: :post, local: true do |f| %>
+    <p class="text-muted">An owner profile lets you register pets and request care.</p>
+    <%#Button text to match the Cucumber step: click_button "Create Owner Profile" %>
+    <div class="confirm-card__actions">
+      <%= f.submit "Create Owner Profile", class: "btn btn-primary" %>
+      <%= link_to "Cancel", profile_path, class: "btn btn-outline-secondary" %>
+    </div>
+  <% end %>
+</div>
