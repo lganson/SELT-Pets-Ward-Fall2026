@@ -48,7 +48,7 @@ Pets-Ward is a full-stack Ruby on Rails application connecting pet owners with t
 
 ### 2. Clone and Install Dependencies
 ```bash
-git clone https://research-git.uiowa.edu/engr-classes/selt2026fall/project/team3.git
+git clone https://github.com/lganson/SELT-Pets-Ward-Fall2026.git
 cd team3
 bundle install
 ```
